@@ -29,13 +29,17 @@ export async function exercise({env,temp,found,id,prompt,answer,thread}){
     for await(const chunk of req)data+=chunk
     requests.push(data)
     if(respond){
+      res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'})
+      res.write(': connected\n\n')
+      const pulse=setInterval(()=>res.write(': waiting\n\n'),5000)
       try{answer=await respond(JSON.parse(data))}
-      catch(e){failure=e;res.writeHead(500);res.end();return}
+      catch(e){failure=e;res.end();return}
+      finally{clearInterval(pulse)}
     }
     const item={id:'msg_123',type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:answer,annotations:[]}]}
     const response={id:'resp_123',object:'response',model:'fixture',status:'completed',output:[item],
       usage:{input_tokens:20,output_tokens:10,total_tokens:30}}
-    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'})
+    if(!res.headersSent)res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'})
     const emit=(type,obj)=>res.write('event: '+type+'\ndata: '+JSON.stringify({type,...obj})+'\n\n')
     emit('response.created',{response:{...response,status:'in_progress',output:[]}})
     emit('response.output_item.added',{output_index:0,item:{...item,status:'in_progress',content:[]}})

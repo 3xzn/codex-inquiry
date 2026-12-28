@@ -36,6 +36,9 @@ async function bootCodex(){
   installed??=await install(temp)
 }
 async function step(host,text,fixed,patterns=[]){
+  // Acknowledgements of local mutations are not teaching turns. They have
+  // already committed before the model request; no model is needed for them.
+  const teaching=live&&!/^(请记住，|更正刚才的偏好，|记下这条观察)/.test(text)
   const turn=randomUUID()
   if(host==='codex'){
     let output
@@ -46,7 +49,7 @@ async function step(host,text,fixed,patterns=[]){
       assert.ok(block?.includes('问学 · 求索。'),'no usable context from installed hook')
       const ctx=block.slice(block.indexOf('问学 · 求索。')).split('</')[0]
       for(const p of patterns)assert.match(ctx,p)
-      output=live?await reply(ctx,text):fixed
+      output=teaching?await reply(ctx,text):fixed
       return output
     }})
     console.log(host,text,output)
@@ -57,7 +60,7 @@ async function step(host,text,fixed,patterns=[]){
   for(const pattern of patterns)assert.match(context,pattern)
   // The DSH pre-step includes the current user message at the end.
   const instructions=context.slice(0,context.lastIndexOf(text))
-  const result=live?await reply(instructions,text):fixed
+  const result=teaching?await reply(instructions,text):fixed
   console.log(host,text,result)
   await dsh.reply(result,turn)
   return result
