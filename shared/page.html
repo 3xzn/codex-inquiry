@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>求索模式 · 问学</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#253730;background:#f8f8f2;font:15px/1.75 "Microsoft YaHei",sans-serif}
+header{height:74px;display:flex;align-items:center;gap:18px;border-bottom:1px solid #dbdfd6;padding:0 5vw}
+b.logo{font:700 24px SimSun,serif;letter-spacing:.12em}#status{margin-left:auto;font-size:13px;color:#367360}
+main{max-width:1180px;margin:auto;padding:36px 5vw;display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:6%}
+aside{border-left:1px solid #d3dcd3;padding-left:24px;font-size:14px}
+h1,h2{font-family:SimSun,serif;line-height:1.4;margin:0 0 18px}h1{font-size:29px}h2{font-size:20px}
+small,label{display:block;color:#64796d;font-size:13px}#room{margin-bottom:6px;color:#86643c}
+p{margin:4px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#dialog{max-height:48vh;overflow-y:auto;padding-right:8px;scrollbar-width:thin}
+article{margin:6px 0 22px;padding:16px 20px;background:white;border:1px solid #e0e4dc;border-radius:12px}
+article p:last-child{margin:0}article label{color:#876637}#note{border-left:3px solid #b89655;background:#f3eedf;padding:12px}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #c7d4cb;border-radius:9px;padding:7px 15px;background:transparent}
+button:hover{background:#e8eee5}button:disabled{opacity:.55;cursor:default}
+form{padding:14px 16px;border:1px solid #b4c8bb;background:white;border-radius:14px;box-shadow:0 6px 24px #2c47350a}
+textarea{width:100%;min-height:84px;resize:vertical;border:0;outline:none}form:focus-within{border-color:#348267}
+nav{display:flex;gap:8px;flex-wrap:wrap}#send,#adopt{background:#205c4a;color:white;border-color:#205c4a;margin-left:auto}
+#notice{min-height:26px;color:#805c28;font-size:14px;margin:6px 0}#people{margin:20px 0 26px}
+hr{border:0;border-top:1px solid #d3dcd3;margin:24px 0}
+@media(max-width:780px){main{display:block;padding-top:20px}aside{margin-top:28px;border:0;padding:0}button{padding:6px 10px}header{height:62px}}
+</style>
+<header><b class="logo">问学</b><span>求索模式</span><span id="status">正在接续…</span></header>
+<main><section>
+<small id="room"></small><h1 id="title">上次停在哪里？</h1>
+<div id="dialog"></div>
+<p id="note" hidden></p>
+<div id="notice" role="status"></div>
+<form><textarea aria-label="你的问题或尝试" maxlength="1600" placeholder="从你刚才试过的那一步说起……"></textarea>
+<nav><button id="mode" type="button">暂停求索</button><button id="review" type="button">复盘一下</button>
+<button id="adopt" type="button" hidden>采纳观察</button><button id="send">发送 ↗</button></nav></form>
+<small>按 Enter 发送，Shift + Enter 换行。发送时，Codex 将收到本次问题和相关学习材料。</small>
+</section><aside><h2>学习画像</h2><div id="people"></div><hr>
+<h2>接着学</h2><p>可以直接追问，也可以说“这次只给一个提示”。</p>
+<p>想留下偏好时，说“请记住，以后……”</p>
+<p>和 DSH 共享最近的问答、本人自述和已采纳的观察。复盘草稿只在当前服务中保留。</p>
+<small id="model"></small></aside></main>
+<script>
+const $=id=>document.getElementById(id), input=document.querySelector('textarea')
+const key=location.hash.slice(1)||sessionStorage.getItem('inquiry')
+if(key)sessionStorage.setItem('inquiry',key)
+history.replaceState(null,'','/')
+let busy=false,studying=true,last='',ticket=0,review=''
+function add(where,tag,text){const node=document.createElement(tag);node.textContent=text;where.append(node);return node}
+function show(data){
+  $('room').textContent='共享库 · '+data.title
+  $('status').textContent=data.busy?'正在回答…':data.studying?'● 求索中':'已暂停'
+  $('model').textContent='本机接续 · '+data.model
+  studying=data.studying
+  $('mode').textContent=studying?'暂停求索':'继续求索'
+  $('adopt').hidden=!data.draft||data.draft!==review||!$('note').textContent
+  $('review').disabled=!studying||!data.history.length
+  $('send').disabled=!studying
+  $('title').textContent=data.history.length?'从这里继续':'今天想弄清什么？'
+  const fingerprint=JSON.stringify([data.history,data.portrait])
+  if(last===fingerprint)return
+  last=fingerprint
+  const dialog=$('dialog'),people=$('people')
+  dialog.replaceChildren();people.replaceChildren()
+  for(const item of data.history){
+    const row=add(dialog,'article','')
+    add(row,'label','我  ·  '+(item.host==='dsh'?'DSH':'Codex'))
+    add(row,'p',item.prompt);add(row,'small','问学');add(row,'p',item.response)
+  }
+  dialog.scrollTop=dialog.scrollHeight
+  if(!data.portrait.length)add(people,'small','尚没有记录。')
+  for(const p of data.portrait.slice().reverse()){
+    add(people,'label',p.source);add(people,'p',p.content)
+  }
+}
+async function request(text){
+  if(busy)return
+  const write=text!==undefined, current=++ticket
+  if(write){
+    busy=true
+    document.querySelectorAll('button').forEach(b=>b.disabled=true)
+    $('notice').textContent='正在处理…'
+  }
+  try{
+    const response=await fetch(write?'/ask':'/view',{headers:{Authorization:'Bearer '+key,'X-Review':review},method:write?'POST':'GET',body:text})
+    const data=await response.json()
+    if(current!==ticket)return
+    if(!response.ok)throw Error(data.notice||'入口已失效，请从本机重新打开。')
+    if(write){
+      review=data.draft||''
+      if(input.value.trim()===text)input.value=''
+      $('notice').textContent=data.notice||''
+      $('note').textContent=data.note||'';$('note').hidden=!data.note
+    }
+    show(data)
+  }catch(e){$('notice').textContent=e.message;$('status').textContent='未完成'}
+  finally{if(write){busy=false;$('mode').disabled=$('adopt').disabled=false;$('send').disabled=!studying;$('review').disabled=!studying||!$('dialog').childElementCount;input.focus()}}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();if(studying&&input.value.trim())request(input.value.trim())}
+input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();document.querySelector('form').requestSubmit()}}
+$('mode').onclick=()=>request(studying?'暂停求索':'继续求索')
+$('review').onclick=()=>request('复盘一下')
+$('adopt').onclick=()=>request('记下这条观察')
+request();setInterval(()=>{if(!document.hidden)request()},4000)
+</script></html>

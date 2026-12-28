@@ -26,6 +26,20 @@ export function studyTurns({read,save,portrait,observe,allowed,clear}){
       throw Error('DENIED')
     }
   }
+  // A durable adapter supplies a consistent projection on every turn.
+  // Never infer continuity from a host thread ID or similar wording.
+  function refresh(slice){
+    if(!slice.history)return
+    const latest=slice.history.at(-1)
+    if(draft && (draft.prior.evidence.at(-1)!==latest?.evidence.at(-1) ||
+        draft.sources.some(id=>!slice.history.some(row=>row.evidence.includes(id)))))draft=undefined
+    trail.splice(0,trail.length,...slice.history)
+    prior=latest
+    if(draft)draft.prior=prior
+    const replaced=lastSelf && !slice.selfIds.includes(lastSelf)
+    if(replaced)lastSelf=undefined
+    else if(!lastSelf && slice.selfIds.length===1)lastSelf=slice.selfIds[0]
+  }
   function begin({turn,mode,text}){
     check()
     requireValid(typeof turn==='string' && turn && modes.has(mode) && typeof text==='string' && text.length<=1600)
@@ -35,6 +49,7 @@ export function studyTurns({read,save,portrait,observe,allowed,clear}){
     if(mode==='profile'||mode==='correct')requireValid(text.length<=600)
     const slice=read()
     check()
+    refresh(slice)
     const message={mode,slice}
     let sources
     if(mode!=='adopt')draft=undefined
@@ -81,7 +96,7 @@ export function studyTurns({read,save,portrait,observe,allowed,clear}){
       // become an observation, even on a subsequent request to adopt it.
       const note=/^教学观察[：:]\s*([^\r\n]{10,300})$/u.exec(text.trim())?.[1]
       const quotes=note?.match(/“[^“”]+”/gu)??[]
-      const valid=quotes.length && quotes.every(q=>q.length>=5 &&
+      const valid=quotes.some(q=>q.length>=5) && quotes.every(q=>
         current.prompts.some(p=>p.includes(q.slice(1,-1)))) &&
         note.replace(/“[^“”]+”/gu,'').trim().length>=6
       draft=valid?{text:note,prior,sources:current.sources}:undefined
@@ -98,5 +113,5 @@ export function studyTurns({read,save,portrait,observe,allowed,clear}){
     if(active?.turn===turn)active=undefined
   }
   function interrupt(){active=draft=undefined}
-  return {begin,finish,cancel,interrupt,reset,expects:turn=>!!active && active.turn===turn}
+  return {begin,finish,cancel,interrupt,reset,hasDraft:()=>!!draft,expects:turn=>!!active && active.turn===turn}
 }

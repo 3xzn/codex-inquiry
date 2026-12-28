@@ -1,6 +1,6 @@
 {
   "name": "inquiry",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "用一句话开启临时求索，接续本人尝试，复核有原话依据的教学观察。",
   "skills": "./skills/",
   "interface": {

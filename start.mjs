@@ -3,7 +3,12 @@ import {once} from 'node:events'
 import {bridge,render} from './plugins/inquiry/runtime/bridge.mjs'
 import {session} from './plugins/inquiry/study/session.mjs'
 
-const turns=session()
+import {randomUUID} from 'node:crypto'
+import {join,resolve} from 'node:path'
+import {openPaired} from './shared/open.mjs'
+const shared=process.argv[2]==='--shared' && process.argv.length===4
+const room=shared?await openPaired(process.argv[3]):null
+const turns=room?room.connect('codex',randomUUID()):session()
 if(process.argv[2]==='--demo'){
   const steps=[
     ['profile','先给我一个提示。','好。'],
@@ -20,14 +25,18 @@ if(process.argv[2]==='--demo'){
   }
 }else{
   if(process.platform!=='win32')throw Error('当前试验入口仅支持 Windows。')
-  if(process.argv.length>2)throw Error('用法为 node start.mjs 或 node start.mjs --demo')
+  if(!shared&&process.argv.length>2)throw Error('用法为 node start.mjs 或 node start.mjs --demo')
   const endpoint=await bridge(turns,{studying:true})
   try{
-    console.log('问学临时会话。请确认已安装插件并审阅钩子。当前会话已进入求索。直接提问即可。“暂停求索”停止接续，“继续求索”恢复。只试用虚构材料，Codex 自身仍可能保留会话。')
+    if(room){
+      const last=room.read().history.at(-1)
+      console.log('求索模式 · 共享库',room.homeDir)
+      console.log(last?'上次停在 '+last.host+' · '+last.prompt.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').slice(0,100):'从第一句开始。')
+    }else console.log('问学临时会话。请确认已安装插件并审阅钩子。当前会话已进入求索。直接提问即可。“暂停求索”停止接续，“继续求索”恢复。只试用虚构材料，Codex 自身仍可能保留会话。')
     const env={...process.env,INQUIRY_TURN:endpoint.id}
     delete env.INQUIRY_ONCE
-    const child=spawn('codex.exe',[],{stdio:'inherit',env})
+    const child=spawn('codex.exe',[],{stdio:'inherit',env,cwd:room?join(resolve(process.argv[3]),'workspace'):process.cwd()})
     const [code]=await once(child,'exit')
     process.exitCode=code??1
-  }finally{endpoint.close()}
+  }finally{endpoint.close();room?.close()}
 }

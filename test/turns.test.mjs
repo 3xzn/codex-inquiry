@@ -82,3 +82,17 @@ test('临时会话只能更正自己的自述，重启后无历史',()=>{
   assert.deepEqual(s.begin(edit).slice.portrait,[{content:'自己试',source:'本人自述'}])
   assert.deepEqual(session().begin(ask).slice.portrait,[])
 })
+
+test('复盘可以同时引用单字和完整反馈，只有单字或虚构短词则不行',()=>{
+  for(const [text,accepted] of [
+    ['教学观察：用“发呆”作反例后，你说“这个字不能单独说明动机”，需要区分“仍”的语义。',true],
+    ['教学观察：你在分析“仍”的语义时尝试了反例。',false],
+    ['教学观察：你说“这个字不能单独说明动机”，由“笑”看出变化。',false]
+  ]){
+    const f=fixture()
+    f.begin({...ask,text:'他可能在发呆。仍这个字不能单独说明动机。'})
+    f.finish(reply);f.begin(reflect);f.finish({turn:'two',text})
+    if(accepted)assert.equal(f.begin(adopt).saved,true)
+    else assert.throws(()=>f.begin(adopt),/NO_DRAFT/)
+  }
+})
