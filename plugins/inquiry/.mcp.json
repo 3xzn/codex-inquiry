@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "inquiry-view": {
+      "command": "node",
+      "cwd": ".",
+      "args": ["./sidebar/server.mjs"]
+    }
+  }
+}

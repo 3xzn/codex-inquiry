@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>问学 · 学习视图</title>
+<style>
+:root{color-scheme:light dark;--paper:#fff;--ink:#212523;--quiet:#686f6c;--line:#dfe5e1;--wash:#f5f7f5;--mark:#16634f;--pale:#e9f4ed;--btn:#183d32;--fg:#fff}
+@media(prefers-color-scheme:dark){:root{--paper:#1b1d1c;--ink:#f1f3f2;--quiet:#aab6b1;--line:#3e4642;--wash:#242925;--mark:#9ed9bd;--pale:#203b32;--btn:#c2ead4;--fg:#182b22}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+header,footer,nav,.line{display:flex;align-items:center;gap:10px}header{padding:15px 24px;border-bottom:1px solid var(--line);font-size:14px}
+header b{letter-spacing:.1em}header svg{color:var(--mark)}header small{margin-left:auto}
+main{max-width:780px;padding:clamp(28px,7vh,76px) 24px 24px;margin:auto}
+h1{letter-spacing:-.03em;font-size:clamp(26px,4vw,34px);line-height:1.35;margin:8px 0 10px}
+p{margin:0 0 22px;color:var(--quiet)}small,.count,summary,#state{font-size:13px;color:var(--quiet)}
+em{color:var(--mark);font-weight:600;letter-spacing:.12em;font-style:normal;font-size:13px}
+button,textarea{font:inherit;color:inherit}button,summary{cursor:pointer}
+button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 15px;transition:background .12s}
+button:hover{background:var(--wash)}button[aria-pressed=true]{background:var(--pale);color:var(--mark);border-color:transparent;font-weight:600}
+button:disabled{cursor:default;opacity:.55}nav{flex-wrap:wrap;gap:6px;margin-bottom:14px}
+nav button{font-size:14px;padding:6px 13px;border-radius:18px;border-color:transparent;color:var(--quiet)}
+.box{border:1px solid var(--line);border-radius:16px;padding:18px 20px 8px;box-shadow:0 4px 18px #00000006}
+.box:focus-within{border-color:var(--mark)}label{display:block;font-weight:600;font-size:14px}
+textarea{display:block;width:100%;resize:vertical;min-height:78px;outline:none;background:none;border:0;margin:4px 0 0;padding:4px 0;line-height:1.7}
+textarea::placeholder{color:var(--quiet);opacity:.8}hr{border:none;border-top:1px solid var(--line);margin:0 0 14px}
+.count{text-align:right}summary{padding:12px 0}pre{font:inherit;font-size:14px;background:var(--wash);padding:14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px}
+footer{flex-wrap:wrap;justify-content:flex-end;margin-top:6px}#send{background:var(--btn);color:var(--fg);padding-inline:20px;font-weight:600}
+#state{min-height:26px;margin:12px 0}#state[data-error]{color:#bd613b}footer small{margin-right:auto}
+@media(max-width:520px){main{padding:22px 14px}header{padding:12px 14px}.box{padding:12px 14px 6px}footer small{width:100%}nav button{padding-inline:8px}}
+</style>
+</head>
+<body>
+<header><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5Q7 3 12 6Q17 3 22 5V19Q17 17 12 20Q7 17 2 19Z M12 6V20"/><path d="M5 9L9 10M5 13L8 14M15 10L19 9"/></svg><b>问学</b><small>／</small> 学习视图 <small>求索模式</small></header>
+<main>
+<em>开始一次求索</em>
+<h1>你想从哪一步继续？</h1>
+<p>可以先说哪里觉得不对，也可以带上你已经试过的办法。</p>
+<nav aria-label="这次想怎样学">
+<button type="button" aria-pressed="true">一起想</button>
+<button type="button" aria-pressed="false">只给提示</button>
+<button type="button" aria-pressed="false">检查根据</button>
+<button type="button" aria-pressed="false">直接解释</button>
+</nav>
+<div class="box">
+<label id="focusLabel" for="focus">想弄清的事</label>
+<textarea id="focus" rows="3" maxlength="1050" placeholder="问题、一段原文，或一个还说不清的感觉……"></textarea>
+<hr>
+<label id="attemptLabel" for="attempt">我已经试到哪里 <small>（可选）</small></label>
+<textarea id="attempt" rows="2" maxlength="400" placeholder="写下自己的尝试，或者告诉问学暂时别讲哪一步。"></textarea>
+<div class="count" id="count"></div>
+</div>
+<details><summary>查看将交给 Codex 的内容</summary><pre id="preview"></pre></details>
+<footer><small>由 Codex 新建会话，后续直接对话。</small><button id="draft" disabled>先放进草稿</button><button id="send" disabled>开始求索 ↗</button></footer>
+<div id="state" role="status" aria-live="polite">正在连接宿主…</div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const choices=[...document.querySelectorAll('nav button')]
+const intent=['','只给我一个提示，然后停下来让我试。','请把解读和所选根据分开考察，分别核对我对它们的理解和认可，不要替我表态。','这次请直接解释，不用先让我练习。']
+let selected=0,ready=false,busy=false,seq=0
+const waiting=new Map()
+function notice(text,error=false){
+  $('state').textContent=text
+  $('state').toggleAttribute('data-error',error)
+}
+function compose(){
+  const text=$('focus').value.trim(),attempt=$('attempt').value.trim()
+  return ['进入求索模式',intent[selected],text,attempt && (selected===2?'我想核对的根据或疑点：':'我已经试到这里：')+attempt].filter(Boolean).join('\n')
+}
+function refresh(){
+  const prompt=compose()
+  $('preview').textContent=prompt
+  $('count').textContent=($('focus').value.length+$('attempt').value.length)+' / 1450'
+  $('send').disabled=$('draft').disabled=busy||!ready||!$('focus').value.trim()||prompt.length>1600
+}
+choices.forEach((button,i)=>button.onclick=()=>{
+  selected=i
+  choices.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
+  $('focusLabel').textContent=i===2?'原文或解读':'想弄清的事'
+  $('attemptLabel').textContent=i===2?'所选根据或疑点（可选）':'我已经试到哪里（可选）'
+  $('attempt').placeholder=i===2?'哪些地方你读懂了？哪些根据还需要核对？':'写下自己的尝试，或者告诉问学暂时别讲哪一步。'
+  refresh()
+})
+$('focus').oninput=$('attempt').oninput=refresh
+function request(method,params){
+  return new Promise((resolve,reject)=>{
+    const id=++seq
+    const timer=setTimeout(()=>{waiting.delete(id);reject(Error())},15000)
+    waiting.set(id,{resolve,reject,timer})
+    window.parent.postMessage({jsonrpc:'2.0',id,method,params},'*')
+  })
+}
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent||event.data?.jsonrpc!=='2.0')return
+  const m=event.data
+  if(m.method==='ui/resource-teardown'){
+    ready=false;refresh()
+    window.parent.postMessage({jsonrpc:'2.0',id:m.id,result:{}},'*')
+    return
+  }
+  const entry=waiting.get(m.id)
+  if(!entry||m.method)return
+  waiting.delete(m.id);clearTimeout(entry.timer)
+  if(m.error||m.result?.isError)entry.reject(Error())
+  else entry.resolve(m.result)
+})
+async function handoff(send){
+  if(!ready||busy||$('send').disabled)return
+  busy=true;refresh()
+  const text=compose()
+  notice('正在交给 Codex…')
+  try{
+    await request('ui/message',{role:'user',content:[{type:'text',text}],_meta:{'openai/message':{target:'new',send}}})
+    notice(send?'已交给 Codex 新会话。':'已交给 Codex 新草稿，请在会话中确认。')
+    if(text===compose())$('focus').value=$('attempt').value=''
+  }catch{notice('尚未确认交付，已保留输入。请先检查 Codex 是否已新建会话。',true)}
+  finally{busy=false;refresh()}
+}
+$('send').onclick=()=>handoff(true)
+$('draft').onclick=()=>handoff(false)
+async function connect(){
+  refresh()
+  if(window.parent===window)return notice('请从 Codex 左栏打开学习视图。',true)
+  try{
+    const init=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'inquiry-view',version:'0.3.1'},appCapabilities:{}})
+    window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*')
+    ready=!!init.hostCapabilities?.experimental?.['openai/message']
+    if(!ready)return notice('当前宿主没有提供新建会话接口。可展开预览，把内容复制到 Codex 新会话。',true)
+    notice('当前只使用你在这里填写的内容。不会读取个人学习库。')
+    refresh()
+  }catch{notice('未连接到 Codex。输入只留在当前视图中。',true)}
+}
+connect()
+</script></body></html>

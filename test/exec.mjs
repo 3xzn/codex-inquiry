@@ -10,12 +10,12 @@ import assert from 'node:assert/strict'
 export async function exercise({env,temp,found,id,prompt,answer,thread}){
   assert.equal(env.CODEX_HOME,temp)
   assert.equal(found.hooks.length,3)
-  const root=join(temp,'plugins','cache','inquiry-lab','inquiry','0.3.0')
+  const root=join(temp,'plugins','cache','inquiry-lab','inquiry','0.3.1')
   for(const h of found.hooks){
     assert.equal(h.pluginId,'inquiry@inquiry-lab')
     assert.equal(h.command,'node "'+root+'/hooks/turn.mjs"')
   }
-  for(const file of ['hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
+  for(const file of ['.mcp.json','sidebar/server.mjs','sidebar/view.html','hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
     'runtime/worker.mjs','runtime/bridge.mjs','study/turns.mjs','study/session.mjs']){
     assert.deepEqual(readFileSync(join(root,file)),readFileSync(join(import.meta.dirname,'../plugins/inquiry',file)))
   }
