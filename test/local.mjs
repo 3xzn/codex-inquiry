@@ -1,40 +1,26 @@
 import {connectLesson} from '../lab/lesson.mjs'
-import {bridge} from '../lab/bridge.mjs'
+import {bridge} from '../plugins/inquiry/runtime/bridge.mjs'
 import {exercise} from './exec.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,rmSync,existsSync} from 'node:fs'
+import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join,resolve,isAbsolute,dirname} from 'node:path'
+import {join,isAbsolute} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {discover} from './discover.mjs'
+import {install} from './install.mjs'
 import {consume} from './offer.mjs'
-const root=resolve(import.meta.dirname,'..')
 const load=(dir,file)=>{
   if(!dir || !isAbsolute(dir))throw Error('Set INQUIRY_CORE_DIR and INQUIRY_PLUGIN_DIR')
   return import(pathToFileURL(join(dir,file)))
 }
 if(process.env.DSH_EXE && !process.versions.electron){
-  execFileSync(process.env.DSH_EXE,[process.argv[1]],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1',INQUIRY_NODE:process.execPath},stdio:'inherit',windowsHide:true,timeout:160000})
+  execFileSync(process.env.DSH_EXE,[process.argv[1]],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1',INQUIRY_NODE:process.execPath},stdio:'inherit',windowsHide:true,timeout:270000})
   process.exit(0)
 }
 const temp=mkdtempSync(join(tmpdir(),'inquiry-codex-'))
 let lesson,m,dsh
 try{
-  const env={...process.env,CODEX_HOME:temp}
-  const command=(...args)=>JSON.parse(execFileSync('codex.exe',['plugin',...args,'--json'],{
-    env,cwd:temp,windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:20000,encoding:'utf8'}))
-  command('marketplace','add',root)
-  command('add','inquiry@inquiry-lab')
-  const {installed:plugins}=command('list','--marketplace','inquiry-lab')
-  assert.ok(plugins.some(p=>p.name==='inquiry' && p.installed && p.enabled))
-  const found=await discover(env,temp)
-  assert.equal(found.name,'inquiry:inquiry')
-  assert.ok(found.enabled)
-  assert.equal(found.hooks.length,3)
-  const script=join(dirname(found.path),'resume.mjs')
-  assert.ok(script.startsWith(join(temp,'plugins','cache')+'\\') && existsSync(script))
-  console.log('PASS Codex plugin installed and enabled in isolated CODEX_HOME')
+  const {env,found,script}=await install(temp)
   const core=await load(env.INQUIRY_CORE_DIR,'core/index.js')
   const {prepareTrial}=await load(env.INQUIRY_CORE_DIR,'core/compat/trial.js')
   const {openMemory}=await load(env.INQUIRY_PLUGIN_DIR,'memory.js')
@@ -103,7 +89,7 @@ try{
     const repeated=await step('问学提问 为什么要在这里停？','你试到了哪里？')
     assert.match(repeated,/先给我五秒自己想/)
     assert.doesNotMatch(repeated,/希望每次先看示范/)
-    const reflection=await step('问学反思','再问同一句时应核对想从哪一步开始。')
+    const reflection=await step('问学反思','教学观察：本人再问同一句“为什么要在这里停？”时，应核对想从哪一步开始。')
     assert.match(reflection,/你试到了哪里/)
     assert.doesNotMatch(m.portraitView().text,/再问同一句/)
     await step('问学采纳','已记为助手观察。')
@@ -121,6 +107,36 @@ try{
     }
     console.log('PASS 6 local Codex turns, profile correction, explicit reflection and return to '+(dsh?'installed DSH':'Inquiry storage'))
   }finally{live.close()}
+  // A single real Codex thread, including its native history. The provider
+  // remains deterministic and local. Check our storage independently of history.
+  const natural=connectLesson({lesson,openMemory,topic:'节奏',selection:{...options,portrait:[next.id]},consent:()=>true})
+  const endpoint=await bridge(natural.turns)
+  const thread={}
+  const chat=async(prompt,answer)=>{
+    const request=await exercise({env,temp,found,id:endpoint.id,prompt,answer,thread})
+    assert.doesNotMatch(request,/不分享的根据|绝密目标/)
+    return request
+  }
+  try{
+    const a=await chat('进入求索模式，继续上次的停顿练习。','试读这一句。')
+    assert.match(a,/让我自己试/)
+    await chat('请记住，以后练停顿时先让我读一遍。','好。')
+    await chat('更正刚才的偏好，以后练停顿先让我标记换气处。','更新了。')
+    await chat('这次我赶时间，直接告诉我。','试着在逗号前换气。')
+    await chat('我照做了，但读到句尾还是气短。','在句中先停一下，看看气够不够。')
+    assert.match(m.trace({query:'读到句尾还是气短'}).text,/读到句尾还是气短/)
+    const closing=await chat('今天先到这里。','教学观察：本人反馈“读到句尾还是气短”，只指出逗号前换气还不够。')
+    assert.match(closing,/待复核对话/)
+    assert.doesNotMatch(m.portraitView().text,/只指出逗号前/)
+    await chat('记下这条观察。','记下了。')
+    await chat('普通聊天不该保存','不参与教学的回复。')
+    assert.doesNotMatch(m.trace({query:'不参与教学的回复'}).text,/不参与教学的回复/)
+    const back=dsh?(await dsh.tool('inquiry_portrait',{topic:'节奏'})).text:m.portraitView().text
+    assert.match(back,/本人自述.*标记换气处/)
+    assert.match(back,/助手记录.*只指出逗号前/)
+    assert.doesNotMatch(back,/先让我读一遍|我赶时间/)
+    console.log('PASS 8 turns in one resumed Codex thread, plain feedback, reflection, adoption and pause')
+  }finally{endpoint.close();natural.close()}
   const revoked=lesson.offer(options,()=>true)
   const stale=connectLesson({lesson,openMemory,topic:'节奏',selection:options,consent:()=>true})
   try{

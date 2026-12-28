@@ -3,8 +3,8 @@ import {promisify} from 'node:util'
 import {join} from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {session} from '../lab/session.mjs'
-import {bridge} from '../lab/bridge.mjs'
+import {session} from '../plugins/inquiry/study/session.mjs'
+import {bridge} from '../plugins/inquiry/runtime/bridge.mjs'
 
 test('同一命名管道只接续首个会话，跳过普通发言和迟到的回复',{skip:process.platform!=='win32'},async()=>{
   const endpoint=await bridge(session())

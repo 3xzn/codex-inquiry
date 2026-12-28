@@ -1,7 +1,7 @@
 // Trusted adapter to the existing Inquiry plugin. The caller can only provide
 // an authorized trial, never a path to an installed library.
 import {randomUUID} from 'node:crypto'
-import {studyTurns} from '../inquiry/turns.mjs'
+import {studyTurns} from '../plugins/inquiry/study/turns.mjs'
 
 export function connectLesson({lesson,openMemory,selection,topic,consent}){
   if(!lesson.config?.coreTrial || typeof topic!=='string' || !topic.trim())throw Error('DENIED')

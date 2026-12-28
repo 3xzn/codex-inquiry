@@ -2,12 +2,27 @@
 // No transcript parsing, timers, host tool registry or database handles here.
 const modes=new Set(['ask','question','resume','profile','correct','reflect','adopt'])
 const requireValid=(condition,code='INVALID')=>{if(!condition)throw Error(code)}
-export function studyTurns({read,save,portrait,observe,allowed}){
+export function studyTurns({read,save,portrait,observe,allowed,clear}){
   const seen=new Set()
   let active,prior,draft,lastSelf
+  const trail=[]
+  function reset(){
+    clear?.()
+    trail.length=0
+    active=prior=draft=lastSelf=undefined
+  }
+  function recent(limit){
+    const result=[]
+    for(const {prompt,response,evidence} of trail.slice().reverse()){
+      const item={prompt,response}
+      if(JSON.stringify([item,...result.map(r=>r.item)]).length>limit)break
+      result.unshift({item,evidence})
+    }
+    return result
+  }
   function check(){
     if(allowed()!==true){
-      active=prior=draft=lastSelf=undefined
+      reset()
       throw Error('DENIED')
     }
   }
@@ -21,6 +36,7 @@ export function studyTurns({read,save,portrait,observe,allowed}){
     const slice=read()
     check()
     const message={mode,slice}
+    let sources
     if(mode!=='adopt')draft=undefined
     if(mode==='profile'||mode==='correct'){
       if(mode==='correct')requireValid(lastSelf,'NO_CURRENT_PROFILE')
@@ -32,21 +48,26 @@ export function studyTurns({read,save,portrait,observe,allowed}){
       message.slice=read()
     }else if(mode==='reflect'){
       requireValid(prior,'NO_COMPLETED_TURN')
-      message.evidence={prompt:prior.prompt,response:prior.response}
-      requireValid(JSON.stringify(message.evidence).length<=2850,'EVIDENCE_TOO_LONG')
+      const turns=recent(2850)
+      requireValid(turns.length,'EVIDENCE_TOO_LONG')
+      message.evidence=turns.map(r=>r.item)
+      sources=turns.flatMap(r=>r.evidence)
     }else if(mode==='adopt'){
       requireValid(draft && draft.prior===prior,'NO_DRAFT')
-      observe(draft.text,prior.evidence)
+      observe(draft.text,draft.sources)
       seen.add(turn)
       draft=undefined
       message.saved=true
       message.slice=read()
     }else if(prior){
-      message.last={prompt:prior.prompt,response:prior.response}
+      const history=recent(1800)
+      message.last=history.pop()?.item
+      if(history.length)message.earlier=history.map(r=>r.item)
+      if(!message.last)message.omitted=true
     }
     check()
     seen.add(turn)
-    active={turn,mode,text}
+    active={turn,mode,text,sources,prompts:message.evidence?.map(r=>r.prompt)}
     return message
   }
   function finish({turn,text}){
@@ -56,10 +77,19 @@ export function studyTurns({read,save,portrait,observe,allowed}){
     active=undefined
     if(typeof text!=='string'||!text.trim()||text.length>4000)return false
     if(current.mode==='reflect'){
-      draft=text.length<=600 && !/^无可记录的观察[。.!！]?$/.test(text.trim())?{text,prior}:undefined
-    }else if(['ask','question','resume'].includes(current.mode)){
+      // A farewell, a fabricated quote or an ungrounded summary cannot
+      // become an observation, even on a subsequent request to adopt it.
+      const note=/^教学观察[：:]\s*([^\r\n]{10,300})$/u.exec(text.trim())?.[1]
+      const quotes=note?.match(/“[^“”]+”/gu)??[]
+      const valid=quotes.length && quotes.every(q=>q.length>=5 &&
+        current.prompts.some(p=>p.includes(q.slice(1,-1)))) &&
+        note.replace(/“[^“”]+”/gu,'').trim().length>=6
+      draft=valid?{text:note,prior,sources:current.sources}:undefined
+    }else if(['ask','question','resume'].includes(current.mode) && current.text){
       const evidence=save({turn,question:current.mode==='question',prompt:current.text,response:text})
       prior={prompt:current.text,response:text,evidence}
+      trail.push(prior)
+      if(trail.length>3)trail.shift()
       draft=undefined
     }
     return true
@@ -67,5 +97,6 @@ export function studyTurns({read,save,portrait,observe,allowed}){
   function cancel(turn){
     if(active?.turn===turn)active=undefined
   }
-  return {begin,finish,cancel,expects:turn=>!!active && active.turn===turn}
+  function interrupt(){active=draft=undefined}
+  return {begin,finish,cancel,interrupt,reset,expects:turn=>!!active && active.turn===turn}
 }

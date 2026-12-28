@@ -1,13 +1,13 @@
 {
   "name": "inquiry",
-  "version": "0.2.0",
-  "description": "在获准的本机试验中接续求索、更新本人画像并复核教学观察。",
+  "version": "0.3.0",
+  "description": "用一句话开启临时求索，接续本人尝试，复核有原话依据的教学观察。",
   "skills": "./skills/",
   "interface": {
     "displayName": "问学",
     "shortDescription": "从上次实际尝试的一步继续学",
     "defaultPrompt": [
-      "问学接续 先让我自己试。"
+      "进入求索模式，先让我自己试。"
     ]
   }
 }

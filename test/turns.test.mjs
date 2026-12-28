@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {session} from '../lab/session.mjs'
-import {studyTurns} from '../inquiry/turns.mjs'
+import {session} from '../plugins/inquiry/study/session.mjs'
+import {studyTurns} from '../plugins/inquiry/study/turns.mjs'
 import {parseEvent} from '../plugins/inquiry/hooks/events.mjs'
-import {render} from '../lab/bridge.mjs'
+import {render} from '../plugins/inquiry/runtime/bridge.mjs'
 
 const ask={turn:'one',mode:'question',text:'为什么？'}
 const reply={turn:'one',text:'试试读出声。'}
@@ -52,19 +52,19 @@ test('反思只带原轮证据，明确采纳一次才写入观察',()=>{
   f.begin(ask)
   f.finish(reply)
   assert.match(render(f.begin(reflect)).context,/试试读出声/)
-  f.finish({turn:'two',text:'一次尝试'})
+  f.finish({turn:'two',text:'教学观察：本人问“为什么”后，可请其尝试朗读。'})
   assert.deepEqual(f.observations,[])
   f.begin(adopt)
   assert.equal(f.begin(adopt),null)
-  assert.deepEqual(f.observations,[['一次尝试',['one']]])
+  assert.deepEqual(f.observations,[['本人问“为什么”后，可请其尝试朗读。',['one']]])
   f.finish({turn:'three',text:'已记'})
   assert.throws(()=>f.begin({...adopt,turn:'four'}),/NO_DRAFT/)
 })
 test('空观察、过长观察、作废的草稿不能采纳',()=>{
-  for(const text of ['无可记录的观察。','字'.repeat(601),'已过时']){
+  for(const text of ['无可记录的观察。','今天就到这里。','教学观察：本人说“我完全学会了”说明已经学会。','字'.repeat(601),'教学观察：本人问“为什么”后，可请其尝试朗读。']){
     const f=fixture()
     f.begin(ask);f.finish(reply);f.begin(reflect);f.finish({turn:'two',text})
-    if(text==='已过时'){f.begin({...reflect,turn:'retry'});f.cancel('retry')}
+    if(text.includes('朗读')){f.begin({...reflect,turn:'retry'});f.cancel('retry')}
     assert.throws(()=>f.begin(adopt),/NO_DRAFT/)
   }
 })

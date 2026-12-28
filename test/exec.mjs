@@ -7,16 +7,17 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 
 // Only for a freshly created CODEX_HOME after comparing every enabled hook to our fixture.
-export async function exercise({env,temp,found,id,prompt,answer}){
+export async function exercise({env,temp,found,id,prompt,answer,thread}){
   assert.equal(env.CODEX_HOME,temp)
   assert.equal(found.hooks.length,3)
-  const root=join(temp,'plugins','cache','inquiry-lab','inquiry','0.2.0')
+  const root=join(temp,'plugins','cache','inquiry-lab','inquiry','0.3.0')
   for(const h of found.hooks){
     assert.equal(h.pluginId,'inquiry@inquiry-lab')
     assert.equal(h.command,'node "'+root+'/hooks/turn.mjs"')
   }
-  for(const file of ['turn.mjs','events.mjs','hooks.json']){
-    assert.deepEqual(readFileSync(join(root,'hooks',file)),readFileSync(join(import.meta.dirname,'../plugins/inquiry/hooks',file)))
+  for(const file of ['hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
+    'runtime/worker.mjs','runtime/bridge.mjs','study/turns.mjs','study/session.mjs']){
+    assert.deepEqual(readFileSync(join(root,file)),readFileSync(join(import.meta.dirname,'../plugins/inquiry',file)))
   }
   const requests=[]
   const server=createServer(async(req,res)=>{
@@ -44,12 +45,25 @@ export async function exercise({env,temp,found,id,prompt,answer}){
       'model_providers.fixture.wire_api="responses"','model_providers.fixture.requires_openai_auth=false',
       'model_providers.fixture.supports_websockets=false','model_providers.fixture.request_max_retries=0',
       'model_providers.fixture.stream_max_retries=0']
-    const running=promisify(execFile)('codex.exe',['exec','--ephemeral','--skip-git-repo-check',
-      '--sandbox','read-only','--dangerously-bypass-hook-trust','-m','fixture',...opts.flatMap(o=>['-c',o]),prompt],
-      {env:{...env,INQUIRY_TURN:id},cwd:temp,windowsHide:true,timeout:25000})
+    const args=['exec','--skip-git-repo-check','--sandbox','read-only','--json',
+      '--dangerously-bypass-hook-trust','-m','fixture',...opts.flatMap(o=>['-c',o])]
+    if(!thread)args.push('--ephemeral')
+    else if(thread.id)args.push('resume',thread.id)
+    args.push(prompt)
+    const childEnv={...env}
+    if(id)childEnv.INQUIRY_TURN=id
+    const running=promisify(execFile)('codex.exe',args,
+      {env:childEnv,cwd:temp,windowsHide:true,timeout:25000})
     running.child.stdin.end()
     const result=await running
-    assert.ok(result.stdout.includes(answer))
+    const events=result.stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s))
+    const started=events.find(e=>e.type==='thread.started')
+    if(thread){
+      assert.ok(started?.thread_id)
+      if(thread.id)assert.equal(started.thread_id,thread.id)
+      thread.id=started.thread_id
+    }
+    assert.ok(events.some(e=>e.type==='item.completed' && e.item.text===answer))
     assert.equal(requests.length,1)
     return requests[0]
   }finally{server.closeAllConnections();server.close()}
