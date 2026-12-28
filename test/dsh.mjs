@@ -31,13 +31,7 @@ export async function mountDsh({env,lesson,agent}){
     }
     await wait(()=>ctx.tools.get('inquiry_record') && ctx.tools.get('inquiry_portrait'))
     const {createUserMessage}=await import(entry('dsh-llm'))
-    return {close,
-      async reply(text,id,tools=false){
-        const content=[{type:'text',text}]
-        if(tools)content.push({type:'tool-call'})
-        await ctx.emit('session/event',agent.session,{type:'assistant/message',data:{message:{id,content}}})
-      },
-      tool:(name,args)=>ctx.tools.get(name).execute(args,{agent}),
+    return {close,tool:(name,args)=>ctx.tools.get(name).execute(args,{agent}),
       async ask(text){
         const m=createUserMessage({source:{kind:'user'},content:[{type:'text',text}]})
         const result=await ctx.serial('agent/pre-step',{agent,messages:[m]},async()=>({kind:'enter',messages:[m]}))
