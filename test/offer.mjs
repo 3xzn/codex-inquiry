@@ -17,7 +17,7 @@ export async function consume(script,offer){
   server.listen('\\\\.\\pipe\\inquiry-'+id)
   try{
     await once(server,'listening')
-    const {stdout}=await promisify(execFile)(process.execPath,[script],{
+    const {stdout}=await promisify(execFile)(process.env.INQUIRY_NODE??process.execPath,[script],{
       windowsHide:true,timeout:6000,env:{SystemRoot:process.env.SystemRoot,INQUIRY_ONCE:id}})
     return JSON.parse(stdout)
   }finally{if(server.listening)server.close()}

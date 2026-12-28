@@ -1,13 +1,13 @@
 {
   "name": "inquiry",
-  "version": "0.1.0",
-  "description": "按本人许可，接续一段正在追究的问题。仅限本机隔离试验。",
+  "version": "0.2.0",
+  "description": "在获准的本机试验中接续求索、更新本人画像并复核教学观察。",
   "skills": "./skills/",
   "interface": {
     "displayName": "问学",
     "shortDescription": "从上次实际尝试的一步继续学",
     "defaultPrompt": [
-      "接着上次那个问题，先让我自己试。"
+      "问学接续 先让我自己试。"
     ]
   }
 }

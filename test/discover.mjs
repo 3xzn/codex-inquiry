@@ -10,6 +10,7 @@ export async function discover(env,cwd){
   const timer=setTimeout(()=>child.kill(),15000)
   try{
     send({id:1,method:'initialize',params:{clientInfo:{name:'inquiry_test',version:'0.1.0'},capabilities:{experimentalApi:true}}})
+    let foundSkill
     for await(const line of lines){
       const msg=JSON.parse(line)
       if(msg.error)throw Error(msg.error.message)
@@ -21,7 +22,11 @@ export async function discover(env,cwd){
         const skills=msg.result.data.flatMap(scope=>scope.skills)
         const found=skills.find(s=>s.name.includes('inquiry'))
         if(!found)throw Error('not discovered: '+skills.length+' skills')
-        return found
+        send({id:3,method:'hooks/list',params:{cwds:[cwd]}})
+        foundSkill=found
+      }
+      if(msg.id===3){
+        return {...foundSkill,hooks:msg.result.data.flatMap(d=>d.hooks)}
       }
     }
     throw Error('app-server stopped')
