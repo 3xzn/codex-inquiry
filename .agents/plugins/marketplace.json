@@ -1,0 +1,20 @@
+{
+  "name": "inquiry-lab",
+  "interface": {
+    "displayName": "问学 · 本机验证"
+  },
+  "plugins": [
+    {
+      "name": "inquiry",
+      "source": {
+        "source": "local",
+        "path": "./plugins/inquiry"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Education"
+    }
+  ]
+}
