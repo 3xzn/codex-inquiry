@@ -81,3 +81,7 @@ node test/sidebar.mjs
 [求索规则](plugins/inquiry/study/turns.mjs)与[临时状态](plugins/inquiry/study/session.mjs)随插件打包，均不依赖 Codex 事件格式。[宿主适配](plugins/inquiry/hooks/turn.mjs)负责线程和事件，[试验适配](lab/lesson.mjs)复用原有问学插件。Inquiry Core 维护引用、判断、授权和事务。当前没有另建问学平台或同步服务。
 
 第二读者的适配起点见[协作说明](VERIFICATION.md#第二读者的接入边界)。接口参考 [Codex 插件打包](https://developers.openai.com/plugins/build/plugins)与 [Codex 钩子](https://learn.chatgpt.com/docs/hooks)。
+
+## 许可
+
+问学 Codex 插件及随附工具采用 [MITNC-1.1](LICENSE)。插件目录内也附有许可全文。许可不涵盖用户的会话、学习记录或引用材料。

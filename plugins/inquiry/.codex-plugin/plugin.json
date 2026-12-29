@@ -1,5 +1,6 @@
 {
   "name": "inquiry",
+  "license": "LicenseRef-MITNC-1.1",
   "version": "0.3.1",
   "mcpServers": "./.mcp.json",
   "description": "从 Codex 左栏打开学习视图，把问题交给原生求索会话。",
