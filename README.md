@@ -84,4 +84,6 @@ node test/sidebar.mjs
 
 ## 许可
 
-问学 Codex 插件及随附工具采用 [MITNC-1.1](LICENSE)。插件目录内也附有许可全文。许可不涵盖用户的会话、学习记录或引用材料。
+Copyright (c) 2026 3xzn.
+
+问学 Codex 插件及随附工具采用 [Apache-2.0](LICENSE)。插件目录内也附有许可全文。许可不涵盖用户的会话、学习记录或引用材料。
