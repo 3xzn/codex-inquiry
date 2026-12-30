@@ -16,7 +16,7 @@ function fixture(){
     save:data=>{saved.push(data);return [data.turn]},observe:(...args)=>observations.push(args)})
   return {...turns,saved,observations,revoke:()=>{valid=false}}
 }
-test('只接受本人显式操作，无关材料、子任务和含附文的采纳均跳过',()=>{
+test('只接受本人显式操作，无关材料、子任务和含附文的采纳均跳过',async()=>{
   const e={session_id:'a',turn_id:'b',hook_event_name:'UserPromptSubmit',transcript_path:'hidden'}
   for(const prompt of ['普通对话','问学采纳 上一条','问学反思 一下','问学 这次不要记录','问学 '+ 'a'.repeat(1601)])
     assert.equal(parseEvent({...e,prompt}),undefined)
@@ -24,61 +24,61 @@ test('只接受本人显式操作，无关材料、子任务和含附文的采�
   assert.deepEqual(parseEvent({...e,prompt:'问学提问 为什么？'}),{session:'a',kind:'begin',turn:'b',mode:'question',text:'为什么？'})
   assert.equal(parseEvent({...e,hook_event_name:'Stop',stop_hook_active:false}).kind,'cancel')
 })
-test('同一轮重试不重复保存，相同问句可以再次发问',()=>{
+test('同一轮重试不重复保存，相同问句可以再次发问',async()=>{
   const f=fixture()
-  f.begin(ask)
-  assert.equal(f.begin(ask),null)
-  assert.equal(f.finish({...reply,turn:'other'}),false)
-  assert.ok(f.finish(reply))
-  assert.equal(f.finish(reply),false)
-  assert.equal(f.begin(ask),null)
-  assert.equal(f.begin({...ask,turn:'again'}).last.response,reply.text)
-  f.finish({...reply,turn:'again'})
+  await f.begin(ask)
+  assert.equal(await f.begin(ask),null)
+  assert.equal(await f.finish({...reply,turn:'other'}),false)
+  assert.ok(await f.finish(reply))
+  assert.equal(await f.finish(reply),false)
+  assert.equal(await f.begin(ask),null)
+  assert.equal((await f.begin({...ask,turn:'again'})).last.response,reply.text)
+  await f.finish({...reply,turn:'again'})
   assert.deepEqual(f.saved.map(x=>x.turn),['one','again'])
 })
-test('取消、失效许可和未完成对话均不足以保存',()=>{
+test('取消、失效许可和未完成对话均不足以保存',async()=>{
   const f=fixture()
-  f.begin(ask)
+  await f.begin(ask)
   f.cancel('one')
-  assert.equal(f.finish(reply),false)
-  assert.throws(()=>f.begin(reflect),/NO_COMPLETED/)
-  f.begin({...ask,turn:'next'})
+  assert.equal(await f.finish(reply),false)
+  await assert.rejects(()=>f.begin(reflect),/NO_COMPLETED/)
+  await f.begin({...ask,turn:'next'})
   f.revoke()
-  assert.throws(()=>f.finish({...reply,turn:'next'}),/DENIED/)
+  await assert.rejects(()=>f.finish({...reply,turn:'next'}),/DENIED/)
   assert.equal(f.saved.length,0)
 })
-test('反思只带原轮证据，明确采纳一次才写入观察',()=>{
+test('反思只带原轮证据，明确采纳一次才写入观察',async()=>{
   const f=fixture()
-  f.begin(ask)
-  f.finish(reply)
-  assert.match(render(f.begin(reflect)).context,/试试读出声/)
-  f.finish({turn:'two',text:'教学观察：本人问“为什么”后，可请其尝试朗读。'})
+  await f.begin(ask)
+  await f.finish(reply)
+  assert.match(render(await f.begin(reflect)).context,/试试读出声/)
+  await f.finish({turn:'two',text:'教学观察：本人问“为什么”后，可请其尝试朗读。'})
   assert.deepEqual(f.observations,[])
-  f.begin(adopt)
-  assert.equal(f.begin(adopt),null)
+  await f.begin(adopt)
+  assert.equal(await f.begin(adopt),null)
   assert.deepEqual(f.observations,[['本人问“为什么”后，可请其尝试朗读。',['one']]])
-  f.finish({turn:'three',text:'已记'})
-  assert.throws(()=>f.begin({...adopt,turn:'four'}),/NO_DRAFT/)
+  await f.finish({turn:'three',text:'已记'})
+  await assert.rejects(()=>f.begin({...adopt,turn:'four'}),/NO_DRAFT/)
 })
-test('空观察、过长观察、作废的草稿不能采纳',()=>{
+test('空观察、过长观察、作废的草稿不能采纳',async()=>{
   for(const text of ['无可记录的观察。','今天就到这里。','教学观察：本人说“我完全学会了”说明已经学会。','字'.repeat(601),'教学观察：本人问“为什么”后，可请其尝试朗读。']){
     const f=fixture()
-    f.begin(ask);f.finish(reply);f.begin(reflect);f.finish({turn:'two',text})
-    if(text.includes('朗读')){f.begin({...reflect,turn:'retry'});f.cancel('retry')}
-    assert.throws(()=>f.begin(adopt),/NO_DRAFT/)
+    await f.begin(ask);await f.finish(reply);await f.begin(reflect);await f.finish({turn:'two',text})
+    if(text.includes('朗读')){await f.begin({...reflect,turn:'retry'});f.cancel('retry')}
+    await assert.rejects(()=>f.begin(adopt),/NO_DRAFT/)
   }
 })
-test('证据过长时拒绝反思，禁止无依据采纳',()=>{
+test('证据过长时拒绝反思，禁止无依据采纳',async()=>{
   const f=fixture()
-  f.begin(ask);f.finish({...reply,text:'字'.repeat(3000)})
-  assert.throws(()=>f.begin(reflect),/EVIDENCE_TOO_LONG/)
+  await f.begin(ask);await f.finish({...reply,text:'字'.repeat(3000)})
+  await assert.rejects(()=>f.begin(reflect),/EVIDENCE_TOO_LONG/)
 })
-test('临时会话只能更正自己的自述，重启后无历史',()=>{
+test('临时会话只能更正自己的自述，重启后无历史',async()=>{
   const s=session()
   const edit={mode:'correct',turn:'b',text:'自己试'}
-  assert.throws(()=>s.begin(edit),/NO_CURRENT_PROFILE/)
-  s.begin({mode:'profile',turn:'a',text:'看示范'})
-  s.finish({turn:'a',text:'好'})
-  assert.deepEqual(s.begin(edit).slice.portrait,[{content:'自己试',source:'本人自述'}])
-  assert.deepEqual(session().begin(ask).slice.portrait,[])
+  await assert.rejects(()=>s.begin(edit),/NO_CURRENT_PROFILE/)
+  await s.begin({mode:'profile',turn:'a',text:'看示范'})
+  await s.finish({turn:'a',text:'好'})
+  assert.deepEqual((await s.begin(edit)).slice.portrait,[{content:'自己试',source:'本人自述'}])
+  assert.deepEqual((await session().begin(ask)).slice.portrait,[])
 })

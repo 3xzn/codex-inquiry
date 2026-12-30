@@ -140,12 +140,12 @@ try{
   const revoked=lesson.offer(options,()=>true)
   const stale=connectLesson({lesson,openMemory,topic:'节奏',selection:options,consent:()=>true})
   try{
-    stale.turns.begin({turn:'before',mode:'question',text:'这次会被撤销吗？'})
+    await stale.turns.begin({turn:'before',mode:'question',text:'这次会被撤销吗？'})
     await lesson.detach(sid)
     await lesson.attach(sid)
     await assert.rejects(consume(script,revoked),/本轮没有可用/)
-    assert.throws(()=>stale.turns.finish({turn:'before',text:'已舍弃的回复'}),/DENIED/)
-    assert.throws(()=>stale.turns.begin({turn:'after',mode:'profile',text:'已撤权'}),/DENIED/)
+    await assert.rejects(()=>stale.turns.finish({turn:'before',text:'已舍弃的回复'}),/DENIED/)
+    await assert.rejects(()=>stale.turns.begin({turn:'after',mode:'profile',text:'已撤权'}),/DENIED/)
     assert.doesNotMatch(m.trace({query:'已舍弃的回复'}).text,/已舍弃的回复/)
   }finally{stale.close()}
   console.log('PASS fresh read, correction, independent judgments, one-time scope, no delivery theft, revocation')

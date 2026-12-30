@@ -34,25 +34,25 @@ test('拒绝记录的原文不进入管道',()=>{
     assert.equal(result.text,undefined)
   }
 })
-test('反思证据保留前一轮的教法和后一轮的本人反馈，拒绝拼接伪引文',()=>{
+test('反思证据保留前一轮的教法和后一轮的本人反馈，拒绝拼接伪引文',async()=>{
   const observations=[]
   const f=studyTurns({read:()=>({}),allowed:()=>true,save:({turn})=>[turn+'-u',turn+'-a'],
     observe:(note,evidence)=>observations.push({note,evidence})})
   let id=0
-  function run(mode,text,answer){
+  async function run(mode,text,answer){
     const turn=String(++id)
-    const out=f.begin({mode,text,turn})
-    f.finish({turn,text:answer})
+    const out=await f.begin({mode,text,turn})
+    await f.finish({turn,text:answer})
     return out
   }
-  run('ask','我在句尾气短。','先标停顿。')
-  run('ask','我试过了，还是气短。','换个办法。')
-  run('reflect','','教学观察：本人说“我试过了”和“我已经好了”，提示似乎奏效。')
-  assert.throws(()=>run('adopt','','好'),/NO_DRAFT/)
-  const {evidence}=run('reflect','','教学观察：标出停顿后，本人说“还是气短”，需要再换办法。')
+  await run('ask','我在句尾气短。','先标停顿。')
+  await run('ask','我试过了，还是气短。','换个办法。')
+  await run('reflect','','教学观察：本人说“我试过了”和“我已经好了”，提示似乎奏效。')
+  await assert.rejects(()=>run('adopt','','好'),/NO_DRAFT/)
+  const {evidence}=await run('reflect','','教学观察：标出停顿后，本人说“还是气短”，需要再换办法。')
   assert.equal(evidence.length,2)
   assert.equal(observations.length,0)
-  run('adopt','','好')
+  await run('adopt','','好')
   assert.deepEqual(observations[0].evidence,['1-u','1-a','2-u','2-a'])
 })
 test('接续、跳过、暂停、恢复与退出均在同一线程生效',{skip:process.platform!=='win32'},async()=>{
@@ -81,4 +81,18 @@ test('接续、跳过、暂停、恢复与退出均在同一线程生效',{skip:
     await say('退出求索')
     assert.doesNotMatch(await say('进入求索模式'),/先让我试|练读诗/)
   }finally{endpoint.close()}
+})
+
+test('暂停、拒记和长度上限只交付控制事件',()=>{
+  for(const text of ['暂停','暂停一下求索','请先暂停记录，稍后继续','停止记录']){
+    assert.equal(parse(text).action,'pause')
+  }
+  for(const text of ['请不要将这次尝试写入学习库','请勿把今天的内容保存','这次别做任何记录','不要把这句话存到画像里']){
+    assert.deepEqual(parse(text),{session:'thread',turn:'t',kind:'control',action:'skip'})
+  }
+  assert.equal(parse('字'.repeat(1601)).action,'long')
+  assert.equal(parse('字'.repeat(1651),false),undefined)
+  assert.equal(parse('进入求索模式，'+'字'.repeat(1601),false).action,'long')
+  assert.deepEqual(parseEvent({session_id:'t',turn_id:'r',hook_event_name:'Stop',stop_hook_active:false,
+    last_assistant_message:'字'.repeat(4001)}),{kind:'cancel',session:'t',turn:'r',long:true})
 })

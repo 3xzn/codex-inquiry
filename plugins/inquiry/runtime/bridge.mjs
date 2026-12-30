@@ -24,6 +24,10 @@ export function render(message){
     else context+='\n本项过长，已省略。'
   }
   if(evidence){add('待复核对话',evidence);return {context}}
+  if(slice.scoped){
+    if(slice.omitted)context+=' 所选问题的部分材料未带入，勿猜测省略内容。'
+    if(slice.focus)add('获准问题与尝试（本人原话及助手回复，未推定本人立场）',slice.focus)
+  }
   if(last)add('上轮对话',last)
   if(message.earlier)add('更早对话（先到后）',message.earlier)
   if(slice.question)add('原问题及解释',{question:slice.question,...slice.explanation,understand:slice.understand,endorse:slice.endorse})
@@ -33,19 +37,25 @@ export function render(message){
 
 // Local transport for a single thread. No transcript paths or library handles.
 export async function bridge(turns,{studying=false,id=randomUUID(),owner,tag,onUse,onExit}={}){
-  let session=owner,active,review=false
+  let session=owner,active,review=false,warning
   const submitted=new Set()
-  const dispatch=e=>{
+  const dispatch=async e=>{
     if(owner && e?.kind==='identify')return {tag}
     if(!e?.session||!e.turn)return {}
     if(session && e.session!==session)return {}
-    if(e.kind==='status')return {accept:true,studying,pending:review}
+    if(e.kind==='status')return {accept:true,studying,pending:review,submission:turns.submission===true}
     if(!session && (e.kind==='begin'||e.kind==='control'))session=e.session
     if(e.session!==session)return {}
     if(e.kind==='begin'||turns.expects(e.turn))onUse?.()
     if(e.kind==='check')return {expected:turns.expects(e.turn)}
-    if(e.kind==='cancel'){turns.cancel(e.turn);return {}}
-    if(e.kind==='end')return {finished:turns.finish(e)}
+    if(e.kind==='cancel'){
+      if(e.long && turns.expects(e.turn))warning='上次回复过长，未纳入问学。'
+      turns.cancel(e.turn);return {}
+    }
+    if(e.kind==='end'){
+      try{return {finished:await turns.finish(e)}}
+      catch{warning='上次回复未取得保存回执，请先核对。';return {finished:false}}
+    }
     if(e.kind==='begin'||e.kind==='control'){
       if(submitted.has(e.turn))return {}
       submitted.add(e.turn)
@@ -53,18 +63,20 @@ export async function bridge(turns,{studying=false,id=randomUUID(),owner,tag,onU
       review=false
       if(e.kind==='control'){
         turns.interrupt()
+        if(e.action==='long')return {context:'输入过长，问学已跳过本轮。请提示分段，勿声称已保存。'}
         if(e.action==='skip')return {context:'问学跳过本轮，不读取或写入学习材料。只按当前谈话回应。'}
         studying=false
-        if(e.action==='exit'){turns.reset();onExit?.()}
+        if(e.action==='exit'){warning=undefined;turns.reset();await onExit?.()}
         return {context:'已停止问学自动接续。不要声称清除了 Codex 历史或已保存的记录。'}
       }
       if(e.closing)studying=false
-      const message=turns.begin(e)
+      const message=await turns.begin(e)
       if(!message)return {}
       if(e.activate)studying=true
       review=e.mode==='reflect'
       active=e.turn
       const result=render(message)
+      if(warning){result.context+=' '+warning;warning=undefined}
       if(owner && ['profile','correct','adopt'].includes(e.mode)){
         result.context+=' 仅在本次临时求索中生效，不宣称下次仍保留。'
       }
@@ -72,6 +84,7 @@ export async function bridge(turns,{studying=false,id=randomUUID(),owner,tag,onU
     }
     return {}
   }
+  let queue=Promise.resolve(),closed=false
   const sockets=new Set()
   const server=createServer(socket=>{
     sockets.add(socket)
@@ -85,16 +98,20 @@ export async function bridge(turns,{studying=false,id=randomUUID(),owner,tag,onU
       if(body.length>16000)return socket.destroy()
       if(!body.includes('\n'))return
       socket.off('data',receive)
-      let result={}
-      try{result=dispatch(JSON.parse(body))}
-      catch(error){
-        if(error.message==='NO_DRAFT')result={context:'没有可采纳的教学观察。请告知本人未保存，不要声称已经记下。'}
-        else if(body.includes('"begin"'))result={context:'问学操作未完成。未获得可用材料或有效授权，不能声称已保存。'}
-      }
-      socket.end(JSON.stringify(result))
+      // Serialize the full lifecycle, including status and cancellation.
+      queue=queue.then(async()=>{
+        if(closed||socket.destroyed)return
+        let result={}
+        try{result=await dispatch(JSON.parse(body))}
+        catch(error){
+          if(error.message==='NO_DRAFT')result={context:'没有可采纳的教学观察。请告知本人未保存，不要声称已经记下。'}
+          else if(body.includes('"begin"'))result={context:'问学操作未完成。未获得可用材料或有效授权，不能声称已保存。'}
+        }
+        if(!socket.destroyed)socket.end(JSON.stringify(result))
+      }).catch(()=>socket.destroy())
     })
   })
   server.listen('\\\\.\\pipe\\inquiry-turn-'+id)
   await once(server,'listening')
-  return {id,stop:()=>server.close(),close(){for(const socket of sockets)socket.destroy();server.close()}}
+  return {id,stop:()=>server.close(),close(){closed=true;for(const socket of sockets)socket.destroy();server.close();return queue}}
 }

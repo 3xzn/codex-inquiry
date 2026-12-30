@@ -14,14 +14,22 @@ export function parseEvent(input,{studying=false,pending=false}={}){
     const prompt=input.prompt.trim()
     const control=action=>({...key,kind:'control',action})
     const skip=()=>studying||pending?control('skip'):undefined
-    const stop=/^(?:请)?(?:先)?(退出|暂停|结束|停止)(?:问学|求索)(?:模式)?(?:[，,。！!：:\s]|$)/.exec(prompt)
+    if(/^(?:请)?(?:先)?(?:暂停(?:一下|记录|学习)?|停止记录|关闭记录|退出学习)(?:[，,。！!：:\s]|$)/.test(prompt))
+      return studying||pending?control('pause'):undefined
+    const stop=/^(?:请)?(?:先)?(退出|暂停|结束|停止)(?:一下)?(?:问学|求索)(?:模式)?(?:[，,。！!：:\s]|$)/.exec(prompt)
     if(stop)return control(/退出|结束/.test(stop[1])?'exit':'pause')
     const closing=/^(?:今天|这次|这节课)?(?:就)?先到这(?:儿|里)?(?:吧|了)?(?:[，,。！!\s]|$)/.test(prompt)
     if(studying && closing && /(?:不用|不要|不必|无需|别|不)(?:再)?(?:总结|复盘|反思|记录|保存)/.test(prompt))return control('pause')
-    const refuse=/(?:别|不要|不用|请勿|不必|无需|不)(?:再|给我|帮我|把这(?:句|次|段|条))?(?:记(?!得)(?:录|下|住)?|存档|保存|写入|入库)|别把.*(?:记|存)|不留痕/u
-    if(!prompt || prompt.length>1650 || refuse.test(prompt))return skip()
+    if(input.prompt.length>1650){
+      const explicit=/^(?:问学|(?:请)?(?:进入|继续|恢复|开启|开始)求索)/.test(prompt)
+      return studying||pending||explicit?control('long'):undefined
+    }
+    const refuse=/(?:别|不要|不用|请勿|不必|无需|不)(?:再|给我|帮我)?(?:记(?!得)|存档|保存|写入|入库|存入|存到|存进|存下来|(?:做|作|进行|留)(?:任何)?记录)/u
+    const indirect=/(?:别|不要|不用|请勿|不必|无需|不)(?:再)?(?:把|将)[\s\S]*?(?:记|保存|写入|存档|入库|存进|存到|留下)|不留痕|仅本轮对话/u
+    if(!prompt || refuse.test(prompt) || indirect.test(prompt))return skip()
     const begin=(mode,text='',extra={})=>{
-      if(text.length>1600 || (!text && !['resume','reflect','adopt'].includes(mode)))return skip()
+      if(text.length>1600)return studying||pending||extra.activate?control('long'):undefined
+      if(!text && !['resume','reflect','adopt'].includes(mode))return skip()
       if((mode==='adopt'||mode==='reflect') && text)return skip()
       return {...key,kind:'begin',mode,text,...extra}
     }
@@ -43,7 +51,7 @@ export function parseEvent(input,{studying=false,pending=false}={}){
   if(input.hook_event_name==='Stop' && input.stop_hook_active===false){
     const text=input.last_assistant_message
     if(typeof text==='string' && text.trim() && text.length<=4000)return {...key,kind:'end',text}
-    return {...key,kind:'cancel'}
+    return {...key,kind:'cancel',...(typeof text==='string'&&text.length>4000?{long:true}:{})}
   }
 }
 export function output(event,result){

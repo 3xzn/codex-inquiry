@@ -57,19 +57,28 @@ async function run(){
   const input=JSON.parse(body)
   const key=identity(input)
   if(!key)return {}
-  const name=await locate(input,key)
-  if(!name)return {}
-  let status={}
-  if(input.hook_event_name==='UserPromptSubmit'){
-    status=await exchange(name,{...key,kind:'status'})
-    if(!status.accept)return {}
-  }
-  const event=parseEvent(input,status)
-  if(!event)return {}
-  if(event.kind==='end'){
-    const {session,turn}=event
-    if(!(await exchange(name,{session,turn,kind:'check'})).expected)return {}
-  }
-  return output(event,await exchange(name,event))
+  const start=parseEvent(input)
+  const unavailable={context:'问学当前未接入。仅按本轮谈话回应，不能声称已保存或接续。'}
+  const long={context:'输入过长，问学已跳过本轮。请提示分段，勿声称已保存。'}
+  try{
+    const name=await locate(input,key)
+    if(!name){
+      if(start?.activate)return output(start,unavailable)
+      return start?.action==='long'?output(start,long):{}
+    }
+    let status={}
+    if(input.hook_event_name==='UserPromptSubmit'){
+      status=await exchange(name,{...key,kind:'status'})
+      if(!status.accept)return {}
+    }
+    const event=parseEvent(input,status)
+    if(!event)return {}
+    if(event.kind==='begin' && status.submission && process.env.INQUIRY_TURN)event.submission=input.prompt
+    if(event.kind==='end'){
+      const {session,turn}=event
+      if(!(await exchange(name,{session,turn,kind:'check'})).expected)return {}
+    }
+    return output(event,await exchange(name,event))
+  }catch{return start?.activate?output(start,unavailable):{}}
 }
 try{console.log(JSON.stringify(await run()))}catch{console.log('{}')}

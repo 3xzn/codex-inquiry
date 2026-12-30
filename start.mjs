@@ -14,9 +14,9 @@ if(process.argv[2]==='--demo'){
   ]
   for(const [i,[mode,text,reply]] of steps.entries()){
     const turn=String(i)
-    const message=turns.begin({turn,mode,text})
+    const message=await turns.begin({turn,mode,text})
     console.log(render(message).context+'\n演示回复 '+reply+'\n')
-    turns.finish({turn,text:reply})
+    await turns.finish({turn,text:reply})
   }
 }else{
   if(process.platform!=='win32')throw Error('当前试验入口仅支持 Windows。')
