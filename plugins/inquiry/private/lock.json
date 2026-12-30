@@ -1,0 +1,24 @@
+{
+  "commit": "5e02bebdf979cc51fd9fc3db0cb42d320b0c3af5",
+  "files": {
+    "LICENSE": "dbfff7dbc1c95c576836fade9d82793596df0aa5c5db66ab902762c9c1d304c8",
+    "core/domain/batch.js": "cdea68bedccfb0062903b7072406ac056326fde741fc402d9af00180e0e79829",
+    "core/domain/commands.js": "18a521e05e8561a055fb1e9ddceee70c64d7563b21e4c411346d903e202ea54b",
+    "core/domain/history.js": "b83ff7c1dd616d9b6a5a04687a4cf59984cc2e5f62a494d1bb8e38f797cffd4f",
+    "core/domain/project.js": "1fa1a23c6ea04fbb4347644e8739359485e9be5351e504d8ec9830ac5e28dc37",
+    "core/domain/references.js": "72e7a088f6e18167ba3f4356a7b83b11bd6638a0af3b0a002f6b35ef640740c8",
+    "core/domain/schema.js": "3be92d5d45c7830a3259f34c7d944e4ed0358e737b6bba6c3f887517e1cb60e4",
+    "core/domain/select.js": "2d1061ecbd2ee41301ba0e0c4843a6e93303730a09de2c951fa0de824e3aa723",
+    "core/domain/track.js": "38aee4745d516e227d8f5858d868203ee3617d0554087051128dc3635c7dbd22",
+    "core/index.js": "8694275df7f487195ccf839c71fad4eb95452e7dc36280162d55fd92e8b73881",
+    "core/service/chunks.js": "550a22e291ab71f40fc500c83fa3bd17d6d769fc07887ca0df03b3c8e1a1d5c3",
+    "core/service/memory.js": "98e020fb017d9a47a86cef5143a8cc075aaeaed04159e9a41b64b1a09da1b818",
+    "core/service/open.js": "c58bce864e305d1d87aefa6a0be1847d46a50bf6f9973b2ed8d7402b2ec9b904",
+    "core/service/snapshot.js": "888b03b7016dde7a366d8c1ecb808f37491f8165e8f0b83431910fc9460d1a3c",
+    "core/sqlite/history.js": "6cb45a7e5695547374bdd470369eab32044d78dc89f410ad0618bac631a49bbf",
+    "core/sqlite/index.js": "898af41bddf2f1d049a0e5c6f8c8680018cacf3e79979ab492ec261d0195d58c",
+    "core/sqlite/layout.js": "78cd7ab90f6bd50e2cb87c26814c72c854e1a65996c0e06575332df5059f237b",
+    "core/sqlite/store.js": "1f758cb9b9de1cbbd11bda00723b993a5a19b0121675ad73f9e704cd5723dfaf",
+    "package.json": "d7b941738f03563d048cb236fc9a5c126e72c64ff3a6e32ed90e135793155c0e"
+  }
+}

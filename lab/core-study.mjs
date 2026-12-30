@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {studyTurns} from '../plugins/inquiry/study/turns.mjs'
-import {focusFor} from './focus.mjs'
+import {focusFor} from '../plugins/inquiry/private/focus.mjs'
 
 const digest=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 const say=(key,args)=>({v:'0.6',op:'say',key,args})

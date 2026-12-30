@@ -4,7 +4,7 @@ function requireCurrent(ok){
   if(!ok)throw Error('REVIEW')
 }
 const link=(event,as)=>event.args.links.find(l=>l.as===as)?.id
-export async function focusFor(run,core,ticket,question){
+export async function focusFor(run,core,ticket,question,writer='codex.synthetic'){
   const page=await run(()=>core.references(ticket,question,{after:null,through:null,limit:31}))
   // Reference pages are in id order, not recency order. Do not claim the
   // last item on a partial page is the learner's most recent attempt.
@@ -13,7 +13,7 @@ export async function focusFor(run,core,ticket,question){
   requireCurrent(page.through===view.through)
   const current=new Set(view.statements.filter(s=>!s.historical&&
     ![s.review,s.missing,s.issues,s.changed,s.unknown].some(list=>list.length)).map(s=>s.id))
-  const trusted=e=>current.has(e.id)&&e.via==='codex'&&e.writer==='codex.synthetic'
+  const trusted=e=>current.has(e.id)&&e.via==='codex'&&e.writer===writer
   const owner=e=>trusted(e)&&e.actor==='learner'&&e.role==='owner'&&link(e,'evidence')
   const root=view.items.find(e=>e.id===question)
   requireCurrent(owner(root)&&root.args.kind==='question')

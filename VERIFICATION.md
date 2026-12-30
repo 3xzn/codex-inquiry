@@ -1,5 +1,34 @@
 # 问学 · Codex 版验证与协作说明
 
+## 本机授权
+
+2026-12-30 · 0.3.2-dev.2，Windows，OpenAI.Codex 26.1218.14179.0，codex-cli 0.180.0-alpha.5.1，Node 24.22.3。此版在临时模式之外增加独立库按次授权预览，未接入 DSH、通用台账或正式判断。旧的合成库试验继续保留。
+
+**信任范围**。仅支持本次实测的本机进程链。假定 Windows、当前账户、安装目录、脚本和允许使用的工具可信。使用同一 Windows 账户并能运行任意命令的程序可以访问该账户的文件。这套检查不能防御被接管的同账户进程，也不能认证云端账号、保证某句话由本人键入或隔离具有同等文件权限的模型工具。请只用合成内容验收。
+
+1. [宿主核对](plugins/inquiry/private/windows.mjs)从实际进程反查 Node、PowerShell 和 Codex，检查父子关系、创建时间、Windows SID、登录会话、签名发布者、商店安装包及钩子命令。PowerShell 用固定程序和命令，文本经标准输入传递。[钩子文档](https://learn.chatgpt.com/docs/hooks)说明子代理可能沿用父会话 ID。应用另行排除子代理事件。真实读写不接受临时命名管道请求。
+2. [本机窗口](plugins/inquiry/private/confirm.mjs)列出操作、线程尾号、原文和目录，要求手动输入 1～32 个字母、汉字、数字、下划线或连字符组成的本机题名。授权只适用于当前操作。取消与超时均不打开库。命令后的正文逐字保留，拼接的侧栏消息不能直接触发持久化。
+3. [回复授权](plugins/inquiry/private/access.mjs)默认关闭。勾选后只暂存宿主、线程、轮次、回指编号和到期信息，用 [Windows DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 保护。相符的 Stop 先消费许可再写回复，过期拒绝。没有后台任务，异常关机遗留的过期文件会在该线程下次提交时清理。授予或撤销回复权均不会改变已写入的原话。
+4. [独立库](plugins/inquiry/private/library.mjs)只在该 Windows 用户的 LocalAppData/InquiryCodex-v1 中打开 study.sqlite，按用户限制目录访问，拒绝路径重定向和多硬链接的库文件。数据库明文存储。题名摘要用于本机定位，无法找回遗忘的题名。只读授权不增写学习事件，但内核会签发和撤销权限票据。原话与问法或尝试同批写入，助手终答另署名。未完成的回答不会自动补录。每次关闭端口时撤票。
+5. [运行时组装](prepare.mjs)仅从固定提交导出核心源码与许可，排除 compat。生成目录不入 Git。加载前按[清单](plugins/inquiry/private/lock.json)逐文件核对，不联网。临时入口不依赖该目录。只读接续仍受 31 条直接引用和材料体积限制，读回无法核实时停止并提示复核。
+
+### 验收证据
+
+~~~powershell
+$env:INQUIRY_CORE_DIR = (Resolve-Path ../inquiry-core).Path
+node prepare.mjs
+node --test test/*.test.mjs test/core-contract.mjs test/authorization.mjs
+node test/windows.mjs
+node test/core-host.mjs
+node test/standalone.mjs
+node test/sidebar.mjs
+~~~
+
+- 38 项通过，包含插件 22 项、合成适配 10 项、Windows 授权 6 项。授权合约测试用测试进程模拟身份与窗口决定，实际执行目录权限、DPAPI、SQLite、重启式重新打开、署名、撤权、重复提交及只读检查。直接用 Node 伪造宿主失败。真实 CLI 安装后发送“问学验证”通过，未授予数据权限。
+- 固定回复的独立线程、跨进程回读、左栏应用服务及旧 DSH 试验装配的存储回读通过。旧试验另按下节设置 INQUIRY_PLUGIN_DIR 后运行 node test/local.mjs。日用安装副本与源码及生成运行时共 41 个文件一致，宿主发现三个启用的钩子，初次核对均待本人信任。隔离配置验证 dev.1 到 dev.2 再回到 dev.1 的安装顺序。
+- 手工部分见 [README](README.md#在聊天框里试用独立库)。窗口控件已在不显示、不点击的情况下构造检查。桌面本人点击、真实模型实际使用、日用读写尚待本人验证。首次请先验证、取消一次，再用虚构内容测试存题和跨线程回读。切勿把模型的口头答复当作写入证明。
+- 若没有回执，先检查安装版本、钩子信任与客户端是否重载。HOST_CHAIN、SIGNATURE、PACKAGE、HOOK_COMMAND 分别指进程链、签名、商店安装包或命令不符。WINDOWS 表示系统检查失败。保留错误码即可，不要提交聊天文件、权限文件或个人路径。回退可切回 dev.1 本地市场包，重装并重新审阅钩子。独立库无需迁移，旧版本不会打开它。
+
 ## Core 0.6
 
 2026-12-30 · 0.3.2-dev.1 开发验收。Windows，Node 24.22.3，codex-cli 0.180.0-alpha.5.1。本机桌面安装包 OpenAI.Codex 26.1218.14179.0。日常安装仍用临时状态。本次没有修改个人库或桌面端的钩子信任设置。
@@ -15,7 +44,7 @@
 | 验证与授权 | [宿主试验](test/core-host.mjs)先用普通消息取得实际线程 ID，再授权合成脚本中指定的输入、类型和终答。本人只获 say，助手另获 say，读者只获 read。票据只在适配层，关闭时撤销。暂停停止接续，退出终止此次授权 |
 | 记录 | [持久适配](lab/core-study.mjs)用线程和轮次生成稳定键。本人 experience 原话与有据的 question、attempt 或 other 同批提交。分类来自预设合成事实。侧栏模板、去掉前缀的文字不能直接署为原话。实际终答用助手 other 署名，回指本次表达及问题，不补造结构化解释或立场 |
 | 中断与重试 | 已取得回执的原话独立保留。缺少终答就不记回答，不能从缺项推断中断原因。BUSY 最多退避两次，STORAGE 仅在原授权内按原命令重取一次回执。冲突、失效和版本错误停用，不自动换票。没有跨崩溃待发队列 |
-| 回读 | [局部选择](lab/focus.mjs)核对 references 与 select 的读取上界，返回原问题、最近两条后续表达及对应助手回复，含来源编号。过长时按完整条目省略并提示。上界变化、失效材料或直接引用超过 31 条会要求复核。读票覆盖整个测试空间，选题限制由适配层执行 |
+| 回读 | [局部选择](plugins/inquiry/private/focus.mjs)核对 references 与 select 的读取上界，返回原问题、最近两条后续表达及对应助手回复，含来源编号。过长时按完整条目省略并提示。上界变化、失效材料或直接引用超过 31 条会要求复核。读票覆盖整个测试空间，选题限制由适配层执行 |
 
 ### 复跑
 

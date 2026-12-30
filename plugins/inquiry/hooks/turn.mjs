@@ -1,3 +1,8 @@
+import {userInfo} from 'node:os'
+import {access} from '../private/access.mjs'
+import {attest,protect,directory} from '../private/windows.mjs'
+import {runtime} from '../private/runtime.mjs'
+import {confirm} from '../private/confirm.mjs'
 import {spawn} from 'node:child_process'
 import {join} from 'node:path'
 import {setTimeout as wait} from 'node:timers/promises'
@@ -5,6 +10,11 @@ import {address,uuid} from '../runtime/address.mjs'
 import {connect} from 'node:net'
 import {once} from 'node:events'
 import {identity,parseEvent,output} from './events.mjs'
+
+const persistent=access({
+  folder:join(userInfo().homedir,'AppData/Local/InquiryCodex-v1'),
+  attest:()=>attest(import.meta.filename),runtime,confirm,protect,directory
+})
 
 async function exchange(name,event){
   const socket=connect('\\\\.\\pipe\\inquiry-turn-'+name)
@@ -57,6 +67,8 @@ async function run(){
   const input=JSON.parse(body)
   const key=identity(input)
   if(!key)return {}
+  const privateOutput=await persistent(input)
+  if(privateOutput)return privateOutput
   const start=parseEvent(input)
   const unavailable={context:'问学当前未接入。仅按本轮谈话回应，不能声称已保存或接续。'}
   const long={context:'输入过长，问学已跳过本轮。请提示分段，勿声称已保存。'}

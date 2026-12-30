@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 
@@ -18,7 +18,8 @@ export async function exercise({env,temp,found,id,prompt,answer,thread}){
     assert.equal(h.pluginId,'inquiry@inquiry-lab')
     assert.equal(h.command,'node "'+root+'/hooks/turn.mjs"')
   }
-  for(const file of [manifest,'.mcp.json','sidebar/server.mjs','sidebar/view.html','hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
+  const privateFiles=readdirSync(join(import.meta.dirname,'../plugins/inquiry/private')).map(f=>'private/'+f)
+  for(const file of [...privateFiles,manifest,'.mcp.json','sidebar/server.mjs','sidebar/view.html','hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
     'runtime/worker.mjs','runtime/bridge.mjs','study/turns.mjs','study/session.mjs']){
     assert.deepEqual(readFileSync(join(root,file)),readFileSync(join(import.meta.dirname,'../plugins/inquiry',file)))
   }

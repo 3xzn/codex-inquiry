@@ -141,12 +141,12 @@ async function connect(){
   refresh()
   if(window.parent===window)return notice('请从 Codex 左栏打开学习视图。',true)
   try{
-    const init=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'inquiry-view',version:'0.3.2-dev.1'},appCapabilities:{}})
+    const init=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'inquiry-view',version:'0.3.2-dev.2'},appCapabilities:{}})
     if(closed)return
     window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*')
     ready=!!init.hostCapabilities?.experimental?.['openai/message']
     if(!ready)return notice('当前宿主没有提供新建会话接口。可展开预览，把内容复制到 Codex 新会话。',true)
-    notice('临时求索，不读取个人学习库。请先在 Codex 中审阅问学钩子，未信任时无法自动接续。')
+    notice('左栏只发起临时会话。持久化请在聊天框单独发送「问学验证」，先核对宿主与钩子。')
     refresh()
   }catch{notice('未连接到 Codex。输入只留在当前视图中。',true)}
 }

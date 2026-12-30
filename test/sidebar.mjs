@@ -28,7 +28,7 @@ try{
     }
   }
   deadline=setTimeout(()=>child.kill(),35000)
-  await rpc('initialize',{clientInfo:{name:'inquiry_test',version:'0.3.2-dev.1'},capabilities:{experimentalApi:true}})
+  await rpc('initialize',{clientInfo:{name:'inquiry_test',version:'0.3.2-dev.2'},capabilities:{experimentalApi:true}})
   send({method:'initialized',params:{}})
   const status=await rpc('mcpServerStatus/list',{})
   const found=status.data.find(s=>s.pluginId==='inquiry@inquiry-lab')

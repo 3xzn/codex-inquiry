@@ -1,7 +1,7 @@
 {
   "name": "inquiry",
   "license": "Apache-2.0",
-  "version": "0.3.2-dev.1",
+  "version": "0.3.2-dev.2",
   "mcpServers": "./.mcp.json",
   "description": "从 Codex 左栏打开学习视图，把问题交给原生求索会话。",
   "skills": "./skills/",

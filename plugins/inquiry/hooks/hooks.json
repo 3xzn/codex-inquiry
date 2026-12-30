@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/hooks/turn.mjs\"",
-            "timeout": 6
+            "timeout": 100
           }
         ]
       }
@@ -17,7 +17,7 @@
           {
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/hooks/turn.mjs\"",
-            "timeout": 6
+            "timeout": 25
           }
         ]
       }
@@ -28,7 +28,7 @@
           {
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/hooks/turn.mjs\"",
-            "timeout": 1
+            "timeout": 3
           }
         ]
       }
