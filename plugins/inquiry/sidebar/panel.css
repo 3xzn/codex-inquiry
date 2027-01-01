@@ -1,0 +1,668 @@
+/*
+ * 求索侧栏面板 · panel.css
+ * Standalone presentation for the native inquiry panel.
+ * No imports, web fonts, images, or network resources.
+ * Designed for a 260–420px column; wider hosts center the 420px sheet.
+ */
+
+/* ---------- Theme tokens ---------- */
+
+:root {
+  color-scheme: light dark;
+  --inquiry-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+
+  /* Light: warm paper, solid cards, teal controls, amber reading edge. */
+  --inquiry-canvas: #f8f2e7;
+  --inquiry-surface: #fffdf8;
+  --inquiry-ink: #24332d;
+  --inquiry-ink-soft: #38473f;
+  --inquiry-muted: #5f6c66;
+  --inquiry-line: #e4d8c5;
+  --inquiry-rule: #e0d2bb;
+
+  --inquiry-accent: #147d6f;
+  --inquiry-accent-strong: #0b5b51;
+  --inquiry-accent-soft: #dff3eb;
+  --inquiry-accent-soft-hover: #d4ece2;
+  --inquiry-accent-edge: #9ed4c4;
+
+  --inquiry-primary-bg: #0f766e;
+  --inquiry-primary-hover: #0b635c;
+  --inquiry-primary-ink: #ffffff;
+  --inquiry-primary-edge: #0a4d47;
+  --inquiry-focus: #0b6b60;
+
+  --inquiry-badge-bg: #fff1d4;
+  --inquiry-badge-ink: #764810;
+  --inquiry-badge-line: #e7cd96;
+
+  --inquiry-section-bg: #edf8f2;
+  --inquiry-section-line: #b5d9cb;
+  --inquiry-section-offset: #cde5da;
+
+  --inquiry-article-bg: #fffdf8;
+  --inquiry-article-line: #e5d8c4;
+  --inquiry-article-edge: #d7a056;
+  --inquiry-article-offset: #e8d7bd;
+
+  --inquiry-quote-bg: #fffaf0;
+  --inquiry-quote-ink: #39463f;
+  --inquiry-quote-line: #d7a056;
+  --inquiry-quote-border: #ecdec3;
+
+  --inquiry-field-bg: #fffdf8;
+  --inquiry-field-ink: #24332d;
+  --inquiry-field-line: #cbbca4;
+  --inquiry-field-line-hover: #ac9b80;
+  --inquiry-field-chevron: #58665f;
+  --inquiry-field-edge: #e2d5c0;
+
+  --inquiry-btn-bg: #fffdf8;
+  --inquiry-btn-hover: #fbf5e9;
+  --inquiry-btn-ink: #2a3a33;
+  --inquiry-btn-line: #d3c4ad;
+  --inquiry-btn-line-hover: #b4a185;
+  --inquiry-btn-edge: #e5d7c2;
+  --inquiry-danger: #a03c2d;
+}
+
+/* Dark follows the host preference unless a light theme is pinned. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --inquiry-canvas: #151b18;
+    --inquiry-surface: #1e2622;
+    --inquiry-ink: #edf3ec;
+    --inquiry-ink-soft: #d7e1d9;
+    --inquiry-muted: #a3b2a9;
+    --inquiry-line: #34413a;
+    --inquiry-rule: #34413a;
+
+    --inquiry-accent: #72d5bd;
+    --inquiry-accent-strong: #a7ead9;
+    --inquiry-accent-soft: #1b4a3f;
+    --inquiry-accent-soft-hover: #205448;
+    --inquiry-accent-edge: #0a211c;
+
+    --inquiry-primary-bg: #74d8c0;
+    --inquiry-primary-hover: #8be4ce;
+    --inquiry-primary-ink: #0a2a21;
+    --inquiry-primary-edge: #2b7466;
+    --inquiry-focus: #8ee7d2;
+
+    --inquiry-badge-bg: #3a2e1c;
+    --inquiry-badge-ink: #f2d28d;
+    --inquiry-badge-line: #6b5330;
+
+    --inquiry-section-bg: #172821;
+    --inquiry-section-line: #335d50;
+    --inquiry-section-offset: #0b1411;
+
+    --inquiry-article-bg: #1e2723;
+    --inquiry-article-line: #3b4840;
+    --inquiry-article-edge: #c69856;
+    --inquiry-article-offset: #0b100e;
+
+    --inquiry-quote-bg: #26261e;
+    --inquiry-quote-ink: #eee6d2;
+    --inquiry-quote-line: #c69856;
+    --inquiry-quote-border: #4d4836;
+
+    --inquiry-field-bg: #11201b;
+    --inquiry-field-ink: #edf3ec;
+    --inquiry-field-line: #466358;
+    --inquiry-field-line-hover: #6c8e7f;
+    --inquiry-field-chevron: #a9bdb3;
+    --inquiry-field-edge: #08120e;
+
+    --inquiry-btn-bg: #24332c;
+    --inquiry-btn-hover: #2b3d34;
+    --inquiry-btn-ink: #edf3ec;
+    --inquiry-btn-line: #496256;
+    --inquiry-btn-line-hover: #6a897a;
+    --inquiry-btn-edge: #0a130f;
+    --inquiry-danger: #ffad9f;
+  }
+}
+
+/* Optional explicit pin for hosts that switch themes themselves. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --inquiry-canvas: #151b18;
+  --inquiry-surface: #1e2622;
+  --inquiry-ink: #edf3ec;
+  --inquiry-ink-soft: #d7e1d9;
+  --inquiry-muted: #a3b2a9;
+  --inquiry-line: #34413a;
+  --inquiry-rule: #34413a;
+
+  --inquiry-accent: #72d5bd;
+  --inquiry-accent-strong: #a7ead9;
+  --inquiry-accent-soft: #1b4a3f;
+  --inquiry-accent-soft-hover: #205448;
+  --inquiry-accent-edge: #0a211c;
+
+  --inquiry-primary-bg: #74d8c0;
+  --inquiry-primary-hover: #8be4ce;
+  --inquiry-primary-ink: #0a2a21;
+  --inquiry-primary-edge: #2b7466;
+  --inquiry-focus: #8ee7d2;
+
+  --inquiry-badge-bg: #3a2e1c;
+  --inquiry-badge-ink: #f2d28d;
+  --inquiry-badge-line: #6b5330;
+
+  --inquiry-section-bg: #172821;
+  --inquiry-section-line: #335d50;
+  --inquiry-section-offset: #0b1411;
+
+  --inquiry-article-bg: #1e2723;
+  --inquiry-article-line: #3b4840;
+  --inquiry-article-edge: #c69856;
+  --inquiry-article-offset: #0b100e;
+
+  --inquiry-quote-bg: #26261e;
+  --inquiry-quote-ink: #eee6d2;
+  --inquiry-quote-line: #c69856;
+  --inquiry-quote-border: #4d4836;
+
+  --inquiry-field-bg: #11201b;
+  --inquiry-field-ink: #edf3ec;
+  --inquiry-field-line: #466358;
+  --inquiry-field-line-hover: #6c8e7f;
+  --inquiry-field-chevron: #a9bdb3;
+  --inquiry-field-edge: #08120e;
+
+  --inquiry-btn-bg: #24332c;
+  --inquiry-btn-hover: #2b3d34;
+  --inquiry-btn-ink: #edf3ec;
+  --inquiry-btn-line: #496256;
+  --inquiry-btn-line-hover: #6a897a;
+  --inquiry-btn-edge: #0a130f;
+  --inquiry-danger: #ffad9f;
+}
+
+/* ---------- Reset and sheet ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 0;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background-color: var(--inquiry-canvas);
+  color: var(--inquiry-ink);
+  font-family: var(--inquiry-font);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  accent-color: var(--inquiry-accent);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(12px, 4vw, 18px) clamp(12px, 4vw, 18px)
+    clamp(14px, 4.5vw, 20px);
+}
+
+main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+main :where(h1, h2, p, blockquote) {
+  margin: 0;
+}
+
+a {
+  color: var(--inquiry-accent-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Heading and orientation ---------- */
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  padding: 1px 1px 0;
+}
+
+h1 {
+  min-width: 0;
+  margin: 0;
+  color: var(--inquiry-ink);
+  font-size: clamp(20px, 5.3vw, 23px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: auto;
+  padding: 1px 9px;
+  border: 1px solid var(--inquiry-badge-line);
+  border-radius: 999px;
+  background-color: var(--inquiry-badge-bg);
+  color: var(--inquiry-badge-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0;
+  padding: 0 1px;
+  color: var(--inquiry-muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Buttons and primary actions ---------- */
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--inquiry-btn-line);
+  border-radius: 10px;
+  background-color: var(--inquiry-btn-bg);
+  color: var(--inquiry-btn-ink);
+  box-shadow: 0 2px 0 var(--inquiry-btn-edge);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+  text-align: center;
+  text-wrap: pretty;
+  white-space: normal;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 140ms ease, border-color 140ms ease,
+    color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
+}
+
+button.primary {
+  min-height: 36px;
+  padding-inline: 14px;
+  border-color: var(--inquiry-primary-bg);
+  background-color: var(--inquiry-primary-bg);
+  color: var(--inquiry-primary-ink);
+  box-shadow: 0 2px 0 var(--inquiry-primary-edge);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actions button {
+  min-width: 0;
+}
+
+.actions button.primary {
+  flex: 1 1 118px;
+}
+
+.actions button:not(.primary) {
+  flex: 0 1 auto;
+}
+
+/* ---------- Control and reading cards ---------- */
+
+section,
+article {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: clamp(11px, 3.4vw, 14px);
+  border-radius: 12px;
+}
+
+section > *,
+article > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+section {
+  border: 1px solid var(--inquiry-section-line);
+  border-left: 3px solid var(--inquiry-accent);
+  background-color: var(--inquiry-section-bg);
+  box-shadow: 2px 2px 0 var(--inquiry-section-offset);
+}
+
+article {
+  border: 1px solid var(--inquiry-article-line);
+  border-left: 3px solid var(--inquiry-article-edge);
+  background-color: var(--inquiry-article-bg);
+  box-shadow: 2px 2px 0 var(--inquiry-article-offset);
+}
+
+h2 {
+  margin: 0;
+  color: var(--inquiry-accent-strong);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* Native select with a theme-aware CSS chevron (no image or URL). */
+select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 32px 7px 11px;
+  border: 1px solid var(--inquiry-field-line);
+  border-radius: 9px;
+  background-color: var(--inquiry-field-bg);
+  background-image: linear-gradient(
+      45deg,
+      transparent 50%,
+      var(--inquiry-field-chevron) 50%
+    ),
+    linear-gradient(
+      135deg,
+      var(--inquiry-field-chevron) 50%,
+      transparent 50%
+    );
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+  box-shadow: 0 2px 0 var(--inquiry-field-edge);
+  color: var(--inquiry-field-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 140ms ease, border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+select option {
+  background-color: var(--inquiry-field-bg);
+  color: var(--inquiry-field-ink);
+}
+
+select::-ms-expand {
+  display: none;
+}
+
+blockquote {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--inquiry-quote-border);
+  border-left: 3px solid var(--inquiry-quote-line);
+  border-radius: 9px;
+  background-color: var(--inquiry-quote-bg);
+  color: var(--inquiry-quote-ink);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0.005em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+blockquote > :first-child {
+  margin-top: 0;
+}
+
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Paired choices ---------- */
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.pair > button {
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Keep both choices comfortable when the sidebar is at its narrowest. */
+@media (max-width: 300px) {
+  .pair {
+    gap: 6px;
+  }
+
+  .pair > button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+
+button[aria-pressed="true"] {
+  border-color: var(--inquiry-accent);
+  background-color: var(--inquiry-accent-soft);
+  color: var(--inquiry-accent-strong);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--inquiry-accent-edge);
+}
+
+article p {
+  margin: 0;
+  color: var(--inquiry-ink-soft);
+  font-size: 14px;
+  line-height: 1.8;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Footer and live status ---------- */
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  margin-top: 1px;
+  padding-top: 10px;
+  border-top: 1px solid var(--inquiry-rule);
+}
+
+#status {
+  flex: 1 1 132px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  color: var(--inquiry-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+#status[data-error],
+#status[data-tone="error"],
+#status.is-error {
+  color: var(--inquiry-danger);
+}
+
+footer > button {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+
+/* ---------- States, focus, and accessibility ---------- */
+
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    border-color: var(--inquiry-btn-line-hover);
+    background-color: var(--inquiry-btn-hover);
+  }
+
+  button.primary:not(:disabled):hover {
+    border-color: var(--inquiry-primary-hover);
+    background-color: var(--inquiry-primary-hover);
+  }
+
+  button[aria-pressed="true"]:not(:disabled):hover {
+    border-color: var(--inquiry-accent);
+    background-color: var(--inquiry-accent-soft-hover);
+  }
+
+  select:not(:disabled):hover {
+    border-color: var(--inquiry-field-line-hover);
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+button:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 transparent;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+button:disabled {
+  transform: none;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--inquiry-focus);
+  outline-offset: 2px;
+}
+
+select:focus-visible {
+  border-color: var(--inquiry-accent);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (forced-colors: active) {
+  button:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline-color: Highlight;
+  }
+
+  button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

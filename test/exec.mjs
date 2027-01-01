@@ -19,7 +19,7 @@ export async function exercise({env,temp,found,id,prompt,answer,thread}){
     assert.equal(h.command,'node "'+root+'/hooks/turn.mjs"')
   }
   const privateFiles=readdirSync(join(import.meta.dirname,'../plugins/inquiry/private')).map(f=>'private/'+f)
-  for(const file of [...privateFiles,manifest,'.mcp.json','sidebar/server.mjs','sidebar/view.html','hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
+  for(const file of [...privateFiles,manifest,'.mcp.json','sidebar/server.mjs','sidebar/panel.html','sidebar/panel.css','skills/inquiry/agents/openai.yaml','hooks/turn.mjs','hooks/events.mjs','hooks/hooks.json','runtime/address.mjs',
     'runtime/worker.mjs','runtime/bridge.mjs','study/turns.mjs','study/session.mjs']){
     assert.deepEqual(readFileSync(join(root,file)),readFileSync(join(import.meta.dirname,'../plugins/inquiry',file)))
   }

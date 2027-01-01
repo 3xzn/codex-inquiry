@@ -1,9 +1,9 @@
 {
   "name": "inquiry",
   "license": "Apache-2.0",
-  "version": "0.3.2-dev.2",
+  "version": "0.3.2-dev.3",
   "mcpServers": "./.mcp.json",
-  "description": "从 Codex 左栏打开学习视图，把问题交给原生求索会话。",
+  "description": "在当前对话进入求索模式，打开会话面板分别反馈认可与理解。",
   "skills": "./skills/",
   "interface": {
     "displayName": "问学",

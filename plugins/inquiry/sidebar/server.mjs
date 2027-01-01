@@ -3,22 +3,23 @@
 import {readFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 
-const uri='ui://inquiry/learning-view-v1.html'
-const title='学习视图'
+const uri='ui://inquiry/panel-v1.html'
+const title='求索模式'
 const tool={
-  name:'inquiry_learning_view',title,description:'打开问学学习视图。',
+  name:'inquiry_panel',title,description:'打开问学求索模式。',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   annotations:{title,readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true},
-  _meta:{ui:{resourceUri:uri,visibility:['app']},'openai/ui':{entrypoints:[{type:'global'}]}}
+  _meta:{ui:{resourceUri:uri,visibility:['app']},'openai/ui':{entrypoints:[{type:'thread'}]}}
 }
 const resource={uri,name:title,mimeType:'text/html;profile=mcp-app'}
-const html=readFileSync(new URL('./view.html',import.meta.url),'utf8')
+const read=name=>readFileSync(new URL(name,import.meta.url),'utf8')
+const html=read('./panel.html').replace('/*PANEL*/',()=>read('./panel.css'))
 function handle(method,params={}){
   switch(method){
     case 'initialize':return {
       protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(params.protocolVersion)?
         params.protocolVersion:'2025-11-25',
-      capabilities:{tools:{},resources:{}},serverInfo:{name:'inquiry-view',version:'0.3.2-dev.2',title:'问学'}
+      capabilities:{tools:{},resources:{}},serverInfo:{name:'inquiry-view',version:'0.3.2-dev.3',title:'问学'}
     }
     case 'ping':return {}
     case 'tools/list':return {tools:[tool]}

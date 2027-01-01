@@ -1,0 +1,6 @@
+interface:
+  display_name: "求索模式"
+  short_description: "在当前对话中求索、反思和反馈"
+  default_prompt: "进入求索模式，"
+policy:
+  allow_implicit_invocation: false

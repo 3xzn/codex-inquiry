@@ -11,7 +11,7 @@ try{
   const {env,found}=await install(temp)
   const thread={}
   const step=(prompt,answer)=>exercise({env,found,temp,thread,prompt,answer})
-  const first=await step('进入求索模式，练习读诗。','试着读出声。')
+  const first=await step('$inquiry:inquiry 练习读诗。','试着读出声。')
   assert.match(first,/问学 · 求索/)
   const second=await step('我一到句尾就没气了。','留意停顿。')
   assert.match(second,/上轮对话/)

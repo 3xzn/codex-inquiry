@@ -11,7 +11,10 @@ export function parseEvent(input,{studying=false,pending=false}={}){
   const key=identity(input)
   if(!key)return
   if(input.hook_event_name==='UserPromptSubmit' && typeof input.prompt==='string'){
-    const prompt=input.prompt.trim()
+    const raw=input.prompt.trim()
+    // Explicit invocation at the beginning only. Keep consent and stop controls intact.
+    const skill=/^\$inquiry:inquiry(?:\s+|$)/u.test(raw)
+    const prompt=skill?raw.replace(/^\$inquiry:inquiry\s*/u,''):raw
     const control=action=>({...key,kind:'control',action})
     const skip=()=>studying||pending?control('skip'):undefined
     if(/^(?:请)?(?:先)?(?:暂停(?:一下|记录|学习)?|停止记录|关闭记录|退出学习)(?:[，,。！!：:\s]|$)/.test(prompt))
@@ -21,12 +24,12 @@ export function parseEvent(input,{studying=false,pending=false}={}){
     const closing=/^(?:今天|这次|这节课)?(?:就)?先到这(?:儿|里)?(?:吧|了)?(?:[，,。！!\s]|$)/.test(prompt)
     if(studying && closing && /(?:不用|不要|不必|无需|别|不)(?:再)?(?:总结|复盘|反思|记录|保存)/.test(prompt))return control('pause')
     if(input.prompt.length>1650){
-      const explicit=/^(?:问学|(?:请)?(?:进入|继续|恢复|开启|开始)求索)/.test(prompt)
+      const explicit=skill||/^(?:问学|(?:请)?(?:进入|继续|恢复|开启|开始)求索)/.test(prompt)
       return studying||pending||explicit?control('long'):undefined
     }
     const refuse=/(?:别|不要|不用|请勿|不必|无需|不)(?:再|给我|帮我)?(?:记(?!得)|存档|保存|写入|入库|存入|存到|存进|存下来|(?:做|作|进行|留)(?:任何)?记录)/u
     const indirect=/(?:别|不要|不用|请勿|不必|无需|不)(?:再)?(?:把|将)[\s\S]*?(?:记|保存|写入|存档|入库|存进|存到|留下)|不留痕|仅本轮对话/u
-    if(!prompt || refuse.test(prompt) || indirect.test(prompt))return skip()
+    if((!prompt&&!skill) || refuse.test(prompt) || indirect.test(prompt))return skip()
     const begin=(mode,text='',extra={})=>{
       if(text.length>1600)return studying||pending||extra.activate?control('long'):undefined
       if(!text && !['resume','reflect','adopt'].includes(mode))return skip()
@@ -34,6 +37,7 @@ export function parseEvent(input,{studying=false,pending=false}={}){
       return {...key,kind:'begin',mode,text,...extra}
     }
     const enter=/^(?:请)?(?:进入|开启|开始|继续|恢复)求索(?:模式)?(?:[，,:：。\s]+([\s\S]*))?$/.exec(prompt)
+    if(skill&&!enter&&!/^问学/u.test(prompt))return begin('resume',prompt,{activate:true})
     if(enter)return begin('resume',enter[1]?.trim(),{activate:true})
     const m=/^问学(反思|采纳|画像|更正|提问|接续)?(?:\s+([\s\S]+))?$/u.exec(prompt)
     if(m)return begin(modes[m[1]]??'ask',m[2]?.trim(),m[1]==='接续'?{activate:true}:{})

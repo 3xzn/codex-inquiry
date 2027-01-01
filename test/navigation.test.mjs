@@ -7,7 +7,7 @@ import {parseEvent} from '../plugins/inquiry/hooks/events.mjs'
 
 // Exercise the actual resource script against a simulated MCP Apps message
 // boundary. Keep this separate from installed-server discovery tests.
-const html=readFileSync(new URL('../plugins/inquiry/sidebar/view.html',import.meta.url),'utf8')
+const html=readFileSync(new URL('../lab/legacy-launcher.html',import.meta.url),'utf8')
 const script=html.split('<script>')[1].split('</script>')[0]
 function launch(timer=setTimeout){
   const sent=[]
